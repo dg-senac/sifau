@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIFAU — Fiscalização Ambiental Urbana do Recife</title>
+  <meta name="description" content="SIFAU é o sistema de fiscalização ambiental urbana do Recife: ocorrências geolocalizadas, vistoria em campo, ordens de serviço e autos de infração — no aplicativo Android e como PWA, com funcionamento offline." />
+  <meta name="theme-color" content="#12325c" />
+  <meta property="og:title" content="SIFAU — Fiscalização Ambiental Urbana" />
+  <meta property="og:description" content="Registre ocorrências, faça vistorias e emita autos de infração direto do celular, inclusive sem internet." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="./assets/logo.png" />
+  <link rel="stylesheet" href="./estilo.css" />
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#topo">
+      <img src="./assets/logo.png" alt="" width="34" height="34" />
+      <span>SIFAU</span>
+    </a>
+    <nav aria-label="Seções do site">
+      <a href="#recursos">Recursos</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#perguntas">Perguntas</a>
+    </nav>
+    <a class="botao secundario compacto" href="https://sifau.vercel.app/">Entrar</a>
+  </header>
+
+  <main id="topo">
+    <section class="hero">
+      <div class="hero-texto">
+        <p class="etiqueta">Prefeitura do Recife · Fiscalização ambiental</p>
+        <h1>Fiscalização ambiental na rua, registrada no celular.</h1>
+        <p class="destaque">
+          O SIFAU leva a ocorrência, a vistoria e o auto de infração para o
+          aparelho do fiscal — com localização, fotos assinadas e funcionamento
+          sem internet nos pontos onde a rede não chega.
+        </p>
+        <div class="acoes">
+          <!-- O botão principal aponta para a ÚLTIMA release: o workflow de APK
+               publica nesse endereço fixo, então o link não envelhece. -->
+          <a class="botao principal" href="https://github.com/dg-senac/sifau/releases/latest">
+            Baixar o aplicativo (APK)
+          </a>
+          <a class="botao secundario" href="https://sifau.vercel.app/">
+            Testar no navegador (PWA)
+          </a>
+        </div>
+        <p class="nota">
+          Android 7 ou superior. O PWA funciona em qualquer navegador atual e
+          pode ser instalado na tela inicial.
+        </p>
+      </div>
+      <figure class="hero-print">
+        <!-- Troque por uma captura real da Central de fiscalização: usar a tela
+             de verdade converte mais que uma ilustração. Ver site/LEIA-ME.md. -->
+        <img src="./assets/tela-inicio.png" alt="Identidade do SIFAU" />
+        <figcaption>Central de fiscalização: ocorrências, prazos e filtros.</figcaption>
+      </figure>
+    </section>
+
+    <section id="recursos" class="secao">
+      <h2>O que o SIFAU resolve</h2>
+      <div class="cartoes">
+        <article class="cartao">
+          <h3>Ocorrência em segundos</h3>
+          <p>
+            Categoria, urgência, endereço e fotos em um formulário só. A
+            localização vem do aparelho e a duplicidade é avisada antes de
+            salvar.
+          </p>
+        </article>
+        <article class="cartao">
+          <h3>Vistoria com laudo e prazo</h3>
+          <p>
+            Chegada registrada, fotos do “depois” e laudo. O prazo da vistoria
+            aparece na fila antes de vencer.
+          </p>
+        </article>
+        <article class="cartao">
+          <h3>Autos de infração completos</h3>
+          <p>
+            Enquadramento, valores, assinatura do autuado e testemunha. O PDF
+            sai com a identificação do município e o horário de Recife.
+          </p>
+        </article>
+        <article class="cartao">
+          <h3>Funciona sem internet</h3>
+          <p>
+            O registro fica guardado no aparelho e sobe sozinho quando a rede
+            volta. Um aviso mostra quantas pendências existem.
+          </p>
+        </article>
+        <article class="cartao">
+          <h3>Trilha de auditoria</h3>
+          <p>
+            Cada mudança de status fica registrada, com autor e horário, e as
+            exportações recebem um código de conferência.
+          </p>
+        </article>
+        <article class="cartao">
+          <h3>Acesso controlado</h3>
+          <p>
+            O cadastro nasce pendente e só entra em campo depois da aprovação da
+            administração. Cada fiscal enxerga os próprios registros.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="secao">
+      <h2>Como começa</h2>
+      <ol class="passos">
+        <li><strong>Peça acesso</strong> à administração do SIFAU no órgão ambiental.</li>
+        <li><strong>Instale o aplicativo</strong> — o APK ou o atalho do PWA na tela inicial.</li>
+        <li><strong>Entre com e-mail e senha</strong>; o primeiro acesso exige a troca da senha inicial.</li>
+        <li><strong>Registre a primeira ocorrência</strong> e acompanhe os prazos na central.</li>
+      </ol>
+    </section>
+
+    <section id="perguntas" class="secao">
+      <h2>Perguntas frequentes</h2>
+      <details>
+        <summary>Preciso de internet para usar?</summary>
+        <p>
+          Para entrar e sincronizar, sim. Durante o trabalho, não: ocorrências,
+          vistorias e autos ficam guardados no aparelho e são enviados quando a
+          conexão volta.
+        </p>
+      </details>
+      <details>
+        <summary>O aplicativo usa minha localização o tempo todo?</summary>
+        <p>
+          Durante o turno, a localização é registrada para acompanhamento da
+          equipe em campo e para conferir a proximidade do local da ocorrência.
+          O rastreio pode ser desligado no perfil. Os detalhes estão na
+          <a href="https://sifau.vercel.app/#/privacidade">política de privacidade</a>.
+        </p>
+      </details>
+      <details>
+        <summary>É a versão oficial?</summary>
+        <p>
+          Sim. O APK é gerado e assinado pelo próprio repositório do SIFAU a cada
+          versão publicada; o mesmo código também roda como PWA em
+          <a href="https://sifau.vercel.app/">sifau.vercel.app</a>.
+        </p>
+      </details>
+      <details>
+        <summary>Quem pode usar?</summary>
+        <p>
+          Fiscais municipais de fiscalização ambiental. O cadastro é aprovado
+          pela administração antes de liberar o acesso.
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p><strong>SIFAU</strong> — Sistema de Fiscalização Ambiental Urbana · Recife/PE</p>
+    <p>
+      <a href="https://sifau.vercel.app/">Aplicativo</a> ·
+      <a href="https://sifau.vercel.app/#/privacidade">Política de privacidade</a> ·
+      <a href="https://github.com/dg-senac/sifau">Código-fonte</a> ·
+      <a href="https://github.com/dg-senac/sifau/issues">Contato</a>
+    </p>
+  </footer>
+</body>
+</html>

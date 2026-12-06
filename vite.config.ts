@@ -22,6 +22,26 @@ export default defineConfig({
     allowedHosts: ['.e2b.app', '.loca.lt', '.ngrok-free.app', 'localhost'],
     host: true,
   },
+  build: {
+    // Separa as bibliotecas que só algumas telas usam. Antes tudo caía num
+    // `index.js` de ~400 kB (gzip 117 kB) e quem abria o app num celular em
+    // campo baixava PDF, planilha e mapa mesmo sem abrir o painel.
+    // `leaflet` também age como fronteira do React: ele é importado só pelo
+    // mapa, e mantê-lo num pacote próprio evita o aviso de ciclo no chunk
+    // principal.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          supabase: ['@supabase/supabase-js'],
+          mapas: ['leaflet'],
+          // PDF/planilha NÃO entram aqui: o Rollup já os separa por import
+          // dinâmico e cada formato carrega só quando a pessoa exporta.
+          // Juntá-los num pacote só faria baixar PDF para gerar Excel.
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -1,0 +1,66 @@
+/* SIFAU — Tema escuro e página de privacidade.
+
+   Carregado por ÚLTIMO: `:root[data-tema="escuro"]` e as regras da
+   política de privacidade precisam vencer as dos arquivos anteriores.
+   Extraído de index.css (linhas 687–745); a ordem de carregamento está em
+   src/index.css e não deve ser alterada sem revisar a cascata. */
+
+/* Política de privacidade (página pública, #/privacidade). Larga o suficiente
+   para leitura confortável no celular; o tema escuro herda os tokens. */
+.privacy-page { min-height: 100vh; background: var(--fundo); color: var(--texto); }
+.privacy-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: var(--superficie); border-bottom: 1px solid var(--divisoria); }
+.privacy-header .brand { display: flex; align-items: center; gap: 8px; color: var(--azul); }
+.privacy-header .brand strong { display: block; color: var(--texto-forte); font-size: 14px; }
+.privacy-header .brand small { display: block; color: var(--texto-tenue); font-size: 10px; }
+.privacy-content { max-width: 720px; margin: 0 auto; padding: 22px 18px calc(40px + env(safe-area-inset-bottom, 0px)); }
+.privacy-content h1 { font-family: var(--fonte-titulo); color: var(--texto-forte); font-size: 23px; margin: 0 0 4px; }
+.privacy-content h2 { color: var(--texto-forte); font-size: 15px; margin: 22px 0 6px; }
+.privacy-content p, .privacy-content li { font-size: 13px; line-height: 1.6; }
+.privacy-content ul { padding-left: 18px; display: grid; gap: 8px; }
+
+/* Tema escuro: cores por papel, sem filtros que alterem fotos, mapas ou PDFs. */
+:root[data-tema="escuro"] {
+  --superficie: #18263b; --fundo: #101b2c; --campo: #132136;
+  --rebaixado: #22334b; --rebaixado-hover: #2c415d;
+  --borda: #30435f; --borda-campo: #405675; --borda-media: #4f6788;
+  --borda-azul: #345880; --borda-azul-hover: #648cc0; --borda-destacada: #82b5f9; --divisoria: #2b3e57;
+  --texto: #e5edf9; --texto-forte: #f1f5fc; --texto-medio: #c1d0e4;
+  --texto-suave: #b4c6df; --texto-tenue: #a5bad4;
+  --azul: #8bbcff; --azul-profundo: #b8d4ff; --azul-texto: #9cc5ff;
+  --azul-suave: #79a8e2; --azul-neutro: #748eae; --azul-fundo: #243d60; --azul-tenue: #1b2f4b;
+  --verde-texto: #87dfb7; --verde-fundo: #153d33; --verde-borda: #3e846d;
+  --amarelo-texto: #f6ce86; --amarelo-fundo: #3c301b; --amarelo-borda: #876b3b;
+  --vermelho-texto: #ffb0af; --vermelho-fundo: #42262d; --vermelho-borda: #95616b;
+  --nav-fundo: rgba(24, 38, 59, .97);
+  --sombra-sutil: rgba(0, 0, 0, .18); --sombra-app: rgba(0, 0, 0, .2);
+  --sombra-cartao: rgba(0, 0, 0, .22); --sombra-menu: rgba(0, 0, 0, .3);
+}
+.topbar-actions { display: flex; align-items: center; gap: 4px; }
+.auth-theme { width: min(100%, 420px); display: flex; justify-content: flex-end; margin-bottom: 12px; }
+:root[data-tema="escuro"] .auth-brand { background: white; padding: 16px; border-radius: 18px; }
+/* A tinta salva da assinatura continua azul e o arquivo não é modificado. */
+:root[data-tema="escuro"] .signature-pad-wrap { background: white; }
+:root[data-tema="escuro"] .signature-placeholder { color: #47617f; }
+
+.activity-shortcut { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 16px; padding: 13px; border-radius: 14px; border: 1px solid var(--borda-azul); background: var(--azul-tenue); color: var(--azul); text-align: left; }
+.activity-shortcut > span { flex: 1; min-width: 0; }
+.activity-shortcut b, .activity-shortcut small { display: block; }
+.activity-shortcut b { color: var(--texto-forte); font-size: 14px; }
+.activity-shortcut small { color: var(--texto-medio); font-size: 11px; margin-top: 4px; }
+.activity-shortcut > svg { flex-shrink: 0; }
+.activity-panel { margin-bottom: 24px; min-width: 0; }
+.activity-panel > .section-heading h2 { display: flex; align-items: center; gap: 8px; }
+.activity-panel > .section-heading h2 svg { flex-shrink: 0; color: var(--azul); }
+.activity-chart { padding: 16px; margin: 14px 0; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); box-shadow: 0 3px 12px var(--sombra-sutil); }
+.activity-chart h3 { margin: 0 0 18px; font-family: var(--fonte-titulo); color: var(--texto-forte); font-size: 15px; }
+.activity-chart ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.activity-label { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 12px; color: var(--texto-medio); margin-bottom: 7px; }
+.activity-label span { min-width: 0; overflow-wrap: anywhere; }
+.activity-label strong { color: var(--texto-forte); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.activity-track { height: 10px; background: var(--rebaixado); border-radius: 5px; overflow: hidden; }
+.activity-track > div { height: 100%; background: var(--azul-medio); border-radius: inherit; }
+.activity-caption { font-size: 10px; color: var(--texto-tenue); line-height: 1.5; margin: 16px 0 0; }
+
+.admin-scope-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px; margin-bottom: 18px; border: 1px solid var(--borda-azul); border-radius: var(--raio-m); background: var(--azul-tenue); color: var(--texto-medio); font-size: 12px; line-height: 1.5; }
+.admin-scope-banner svg { flex-shrink: 0; color: var(--azul); margin-top: 2px; }
+.admin-scope-banner b { display: block; color: var(--texto-forte); }

@@ -186,6 +186,30 @@ deliberado e não é um descuido de segurança:
 `npm run test:android` reprova se o `tar` for fixado de novo para o Capacitor —
 antes de gerar o APK, e sem precisar de SDK de Android.
 
+O que o `npm audit` aponta hoje em **dependências de produção é zero** (era 2
+altas: `dompurify` e `ws`, atualizadas por `npm audit fix`). O que sobra é do
+`tar`/`glob`/`minimatch` do CLI do Capacitor, que só roda na geração do APK —
+ver a seção acima antes de mexer.
+
+### Onde ficam as coisas no código
+
+```
+src/
+  App.tsx              casca: sessão, permissão, rota e navegação
+  components/          AppShell, ErrorBoundary, modais e peças reutilizáveis
+  lib/
+    columns.ts         colunas explícitas de cada consulta (sem select('*'))
+    offlineQueue.ts    fila offline em IndexedDB (com migração do formato antigo)
+    useHashRoute.ts    rotas por hash (#/dashboard), sem servidor configurado
+    useModalFocus.ts   foco preso, Esc e retorno do foco nos modais
+    telemetria.ts      erros globais; envio só se VITE_TELEMETRY_URL existir
+  screens/
+    admin/             painel administrativo em hooks e componentes
+  styles/              base, admin, campo e tema escuro (a ordem importa)
+site/                  landing page estática (ver site/LEIA-ME.md)
+supabase/              SETUP_COMPLETO.sql + migrations (paridade testada)
+```
+
 ## Instalação e funcionamento sem conexão
 
 O aplicativo pode ser instalado pelo navegador (Android e iPhone) e abre **sem
@@ -208,8 +232,9 @@ está em `public/` à mão:** o teste `npm run test:pwa` reprova, de propósito.
 
 - Sessões e perfis são verificados pelo servidor; contas pendentes ou banidas não acessam as tabelas operacionais.
 - **Senhas:** o fiscal recupera o acesso sozinho ("Esqueci minha senha") e troca a senha no perfil. A troca exige a senha atual, e depois dela as outras sessões são encerradas. O link do e-mail cria uma sessão antes de a senha mudar — por isso o app mostra a tela de definir senha **antes** de deixar entrar. Para o link funcionar, o endereço do app precisa estar em *Additional Redirect URLs* no painel do Supabase e em `VITE_APP_URL` (ver `supabase/ROTEIRO_APLICACAO.md`, etapa 5).
-- Dados offline ficam no `localStorage` do aparelho, separados por usuário, e são enviados quando a conexão retorna. Em aparelho compartilhado, encerre a sessão e proteja o dispositivo.
-- A localização é enviada enquanto o fiscal está com o app aberto e ativo. Informe essa coleta na política de privacidade da organização.
+- Dados offline ficam no **IndexedDB** do aparelho (com migração automática das filas antigas em `localStorage`), separados por usuário, e são enviados quando a conexão retorna. Se o IndexedDB não estiver disponível, a fila cai no `localStorage` e o aviso de pendências informa "armazenamento reduzido". Em aparelho compartilhado, encerre a sessão e proteja o dispositivo.
+- **Erros:** o app sempre registra no console; se `VITE_TELEMETRY_URL` estiver definido, também envia o erro por `sendBeacon` para um coletor (Sentry ou endpoint próprio), sem SDK e sem bloquear a tela. Sem a variável, nada sai do aparelho.
+- A localização é enviada enquanto o fiscal está com o app aberto e ativo. A coleta está descrita na **política de privacidade** do próprio app, pública em `#/privacidade` e exigida pela LGPD e pela Play Store.
 - Push nativo é opcional e exige Firebase Cloud Messaging HTTP v1, Supabase Edge Function e webhook privado. Veja [`GUIA_NOVAS_FUNCIONALIDADES.md`](GUIA_NOVAS_FUNCIONALIDADES.md).
 - O código SQL foi verificado com parser PostgreSQL e smoke test local em PGlite com um esquema Supabase simulado; **não foi aplicado a um projeto Supabase real**. Faça staging e backup antes da produção.
 - O CI roda os mesmos testes no GitHub. Ele não substitui o teste em projeto Supabase real: o simulador cobre RLS, gatilhos, funções e privilégios, e não cobre e-mail, Storage de verdade nem o painel.
