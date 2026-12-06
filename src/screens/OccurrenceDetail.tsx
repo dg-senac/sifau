@@ -158,12 +158,12 @@ export function OccurrenceDetail({
         title={isEditing ? 'Editar ocorrência' : item.categoria}
         action={
           fiscal && !isEditing ? (
-            <button className="icon-button light" onClick={() => setIsEditing(true)}>
-              <Edit2 size={18} />
+            <button className="icon-button light" onClick={() => setIsEditing(true)} aria-label="Editar ocorrência">
+              <Edit2 size={18} aria-hidden="true" />
             </button>
           ) : (
-            <button className="icon-button light" onClick={onClose}>
-              <X size={20} />
+            <button className="icon-button light" onClick={onClose} aria-label="Fechar detalhe">
+              <X size={20} aria-hidden="true" />
             </button>
           )
         }
@@ -259,7 +259,7 @@ export function OccurrenceDetail({
             </label>
           </div>
           {message && (
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {message}
             </div>
@@ -391,7 +391,7 @@ export function OccurrenceDetail({
             </label>
           </div>
           {message && (
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {message}
             </div>

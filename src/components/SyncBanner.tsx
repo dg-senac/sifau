@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CloudUpload, Loader2, RefreshCw } from 'lucide-react';
-import { flushQueue, getQueue, subscribeQueue } from '@/lib/offlineQueue';
+import { flushQueue, getQueue, isQueueStorageReduced, subscribeQueue } from '@/lib/offlineQueue';
 
 export function SyncBanner() {
   const [count, setCount] = useState(getQueue().length);
@@ -23,7 +23,10 @@ export function SyncBanner() {
       </div>
       <div>
         <b>{count} registro{count > 1 ? 's' : ''} pendente{count > 1 ? 's' : ''}</b>
-        <span>Serão enviados automaticamente quando a conexão voltar.</span>
+        <span>
+          Serão enviados automaticamente quando a conexão voltar.
+          {isQueueStorageReduced() && ' Armazenamento reduzido neste aparelho: envie assim que possível.'}
+        </span>
       </div>
       <button className="ghost-button small" onClick={syncNow} disabled={syncing}>
         <RefreshCw size={13} /> Sincronizar

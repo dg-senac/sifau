@@ -275,6 +275,7 @@ export function DocumentHistory({
                                 className="icon-button"
                                 onClick={() => onView(doc)}
                                 title="Visualizar"
+                                aria-label={`Visualizar ${doc.titulo || doc.arquivo_nome || 'documento'}`}
                               >
                                 <Eye size={18} />
                               </button>

@@ -202,7 +202,7 @@ export function AuthScreen() {
             </label>
           )}
           {message && (
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {message}
             </div>

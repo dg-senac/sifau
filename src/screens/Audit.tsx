@@ -136,6 +136,7 @@ export function Audit() {
         <Search size={17} />
         <input
           placeholder="Buscar por observação ou fiscal"
+          aria-label="Buscar por observação ou fiscal"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

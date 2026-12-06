@@ -45,9 +45,9 @@ export function UsersScreen({ currentFiscal }: { currentFiscal: Fiscal | null })
         <Search size={17} />
         <input
           placeholder="Buscar fiscal por nome ou região"
+          aria-label="Buscar fiscal por nome ou região"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Buscar fiscal por nome ou região"
         />
       </div>
       {error && <div className="form-message" role="alert"><AlertCircle size={16} />{error}</div>}

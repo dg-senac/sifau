@@ -106,8 +106,8 @@ export function AppShell({
                 <strong>SIFAU</strong>
                 <small>Área do fiscal</small>
               </div>
-              <button className="icon-button" onClick={() => setMenuOpen(false)}>
-                <X size={20} />
+              <button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Fechar menu">
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
             <button className="profile-card tapable" onClick={() => change('profile')}>

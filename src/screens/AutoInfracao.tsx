@@ -95,8 +95,12 @@ export function AutoInfracaoForm({
     const queueAuto = () => enqueue('autos_infracao', payload, `Auto de infração: ${autuadoNome}`, assinatura);
     if (!navigator.onLine) {
       try {
-        queueAuto();
+        // `await`: a fila grava no IndexedDB e pode falhar (cota, modo privado).
+        const { persisted } = await queueAuto();
         setQueuedOffline(true);
+        if (persisted === 'local') {
+          setMessage('Guardado com espaço reduzido neste aparelho. Envie assim que a conexão voltar.');
+        }
       } catch (error) {
         console.error('Não foi possível guardar o auto neste aparelho:', error);
         setMessage('Não foi possível salvar offline. Libere espaço no aparelho e tente novamente.');
@@ -242,7 +246,7 @@ export function AutoInfracaoForm({
     return (
       <>
         <PageTitle eyebrow="Auto emitido" title="Documento pronto"
-          action={<button className="icon-button light" onClick={onClose}><X size={20} /></button>} />
+          action={<button className="icon-button light" aria-label="Fechar" onClick={onClose}><X size={20} aria-hidden="true" /></button>} />
         <NoticeCard
           icon={<CheckCircle2 size={19} />}
           title={queuedOffline ? 'Auto salvo no aparelho' : 'Auto de infração registrado'}
@@ -263,7 +267,7 @@ export function AutoInfracaoForm({
   return (
     <>
       <PageTitle eyebrow="Sanção aplicada" title="Emitir auto de infração"
-        action={<button className="icon-button light" onClick={onClose}><X size={20} /></button>} />
+        action={<button className="icon-button light" onClick={onClose} aria-label="Fechar aviso"><X size={20} aria-hidden="true" /></button>} />
       <div className="escalated-card">
         <div className="escalated-icon"><ShieldAlert size={18} /></div>
         <div>
@@ -331,7 +335,7 @@ export function AutoInfracaoForm({
           )}
         </div>
 
-        {message && <div className="form-message"><AlertTriangle size={16} />{message}</div>}
+        {message && <div className="form-message" role="status" aria-live="polite"><AlertTriangle size={16} />{message}</div>}
         <button className="primary-button full" disabled={saving}>
           {saving ? <Loader2 className="spin" size={18} /> : 'Registrar auto de infração'}
         </button>
