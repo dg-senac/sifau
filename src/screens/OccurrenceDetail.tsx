@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Auditoria, Fiscal, Occurrence, OCCURRENCE_STATUSES, Vistoria, CATEGORIES, SUBCATEGORIES, URGENCY_LEVELS } from '@/lib/types';
-import { INSPECTION_COLUMNS } from '@/lib/columns';
+import { AUDIT_COLUMNS, INSPECTION_COLUMNS } from '@/lib/columns';
 import { PageTitle, Badge, UrgencyBadge, SkeletonList } from '@/components/ui';
 
 export function OccurrenceDetail({
@@ -44,7 +44,7 @@ export function OccurrenceDetail({
     const [{ data: vData }, { data: aData }, { data: fData }] = await Promise.all([
       // A vistoria é exibida sem as fotos "depois": data, ação, laudo e multa.
       supabase.from('vistorias').select(INSPECTION_COLUMNS).eq('ocorrencia_id', item.id).order('created_at', { ascending: false }),
-      supabase.from('auditoria').select('*').eq('ocorrencia_id', item.id).order('created_at', { ascending: false }),
+      supabase.from('auditoria').select(AUDIT_COLUMNS).eq('ocorrencia_id', item.id).order('created_at', { ascending: false }),
       supabase.rpc('get_fiscal_directory'),
     ]);
     setVistorias(vData ?? []);

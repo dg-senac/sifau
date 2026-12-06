@@ -23,6 +23,12 @@ import {
   UserX,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import {
+  ADMIN_LOG_COLUMNS,
+  ADMIN_MESSAGE_COLUMNS,
+  FISCAL_COLUMNS,
+  FISCAL_LOCATION_COLUMNS,
+} from '@/lib/columns';
 import { signOut } from '@/lib/authActions';
 import { Fiscal } from '@/lib/types';
 import { fileUtils } from '@/lib/fileUtils';
@@ -132,8 +138,8 @@ export function AdminScreen() {
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
       const [fiscaisResult, locationsResult, bannedResult, occurrencesResult, resolvedResult] = await Promise.all([
-        supabase.from('fiscais').select('*'),
-        supabase.from('fiscal_location').select('*').order('last_seen', { ascending: false }),
+        supabase.from('fiscais').select(FISCAL_COLUMNS),
+        supabase.from('fiscal_location').select(FISCAL_LOCATION_COLUMNS).order('last_seen', { ascending: false }),
         supabase.from('banned_users').select('id, ban_type, expires_at'),
         supabase.from('ocorrencias').select('fiscal_registrou, status'),
         supabase.from('auditoria').select('id', { count: 'exact', head: true })
@@ -247,7 +253,7 @@ export function AdminScreen() {
   const loadMessages = useCallback(async (fiscalId: string) => {
     const { data, error } = await supabase
       .from('admin_messages')
-      .select('*')
+      .select(ADMIN_MESSAGE_COLUMNS)
       .eq('fiscal_id', fiscalId)
       .order('created_at', { ascending: true })
       .limit(100);
@@ -303,7 +309,7 @@ export function AdminScreen() {
   const loadLogs = async () => {
     const { data, error } = await supabase
       .from('admin_logs')
-      .select('*')
+      .select(ADMIN_LOG_COLUMNS)
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) {

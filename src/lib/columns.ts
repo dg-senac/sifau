@@ -64,3 +64,36 @@ export const FINE_COLUMNS =
  */
 export const OCCURRENCE_EXPORT_COLUMNS =
   'id, categoria, subcategoria, descricao, status, urgencia, bairro, endereco, created_at, sla_deadline' as const;
+
+/**
+ * Colunas de `fiscais` lidas pelo perfil e pelo painel administrativo.
+ *
+ * A tabela não guarda anexo, mas a lista explícita mantém o contrato de leitura:
+ * se uma coluna pesada entrar na tabela, ela não cai nestas telas sem aviso.
+ */
+export const FISCAL_COLUMNS =
+  'id, nome, email, telefone, bairro, especialidade, ativo, created_at, notif_atribuicao, notif_sla' as const;
+
+/** Colunas de `fiscal_location` usadas no painel administrativo. */
+export const FISCAL_LOCATION_COLUMNS =
+  'fiscal_id, latitude, longitude, battery_level, is_online, last_seen' as const;
+
+/** Colunas de `admin_messages` (conversa admin ↔ fiscal). */
+export const ADMIN_MESSAGE_COLUMNS =
+  'id, admin_id, fiscal_id, sender_type, message, attachments, read_at, created_at' as const;
+
+/** Colunas de `admin_logs` (trilha de ações administrativas). */
+export const ADMIN_LOG_COLUMNS =
+  'id, admin_id, action, target_type, target_id, details, ip_address, created_at' as const;
+
+/** Colunas de `auditoria` (trilha imutável de mudanças de status). */
+export const AUDIT_COLUMNS =
+  'id, ocorrencia_id, status_anterior, status_novo, fiscal_id, created_at, latitude, longitude, observacao' as const;
+
+/** Colunas de `exportacoes_auditoria` (hashes das exportações da trilha). */
+export const EXPORT_AUDIT_COLUMNS =
+  'id, fiscal_id, hash, descricao, quantidade, created_at' as const;
+
+/** Colunas de `notificacoes` (avisos do fiscal). */
+export const NOTIFICATION_COLUMNS =
+  'id, fiscal_id, ocorrencia_id, tipo, titulo, mensagem, lida, created_at' as const;

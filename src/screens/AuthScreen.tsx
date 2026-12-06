@@ -255,7 +255,10 @@ export function AuthScreen() {
           </button>
         )}
       </div>
-      <small className="auth-footer">Acesso restrito a fiscais municipais</small>
+      <small className="auth-footer">
+        Acesso restrito a fiscais municipais ·{' '}
+        <a className="link-button" href="#/privacidade">Política de privacidade</a>
+      </small>
     </div>
   );
 }

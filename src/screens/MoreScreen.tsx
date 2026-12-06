@@ -52,6 +52,9 @@ export function MoreScreen({
           </button>
         ))}
       </div>
+      <a className="drawer-link" href="#/privacidade">
+        <ShieldCheck size={19} /> Política de privacidade
+      </a>
       <button className="drawer-link logout" onClick={() => void signOut()}>
         <LogOut size={19} /> Encerrar sessão
       </button>

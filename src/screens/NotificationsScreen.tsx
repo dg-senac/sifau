@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, CheckCheck, ClipboardCheck, Info, TriangleAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { NOTIFICATION_COLUMNS } from '@/lib/columns';
 import { Fiscal, Notificacao } from '@/lib/types';
 import { PageTitle, EmptyState, SkeletonList } from '@/components/ui';
 
@@ -20,7 +21,7 @@ export function NotificationsScreen({ fiscal }: { fiscal: Fiscal | null }) {
     setLoading(true);
     const { data } = await supabase
       .from('notificacoes')
-      .select('*')
+      .select(NOTIFICATION_COLUMNS)
       .eq('fiscal_id', fiscal.id)
       .order('created_at', { ascending: false })
       .limit(80);

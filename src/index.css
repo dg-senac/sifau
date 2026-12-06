@@ -684,6 +684,19 @@ button.anexo-erro { cursor: pointer; color: var(--vermelho); }
 }
 
 
+/* Política de privacidade (página pública, #/privacidade). Larga o suficiente
+   para leitura confortável no celular; o tema escuro herda os tokens. */
+.privacy-page { min-height: 100vh; background: var(--fundo); color: var(--texto); }
+.privacy-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: var(--superficie); border-bottom: 1px solid var(--divisoria); }
+.privacy-header .brand { display: flex; align-items: center; gap: 8px; color: var(--azul); }
+.privacy-header .brand strong { display: block; color: var(--texto-forte); font-size: 14px; }
+.privacy-header .brand small { display: block; color: var(--texto-tenue); font-size: 10px; }
+.privacy-content { max-width: 720px; margin: 0 auto; padding: 22px 18px calc(40px + env(safe-area-inset-bottom, 0px)); }
+.privacy-content h1 { font-family: var(--fonte-titulo); color: var(--texto-forte); font-size: 23px; margin: 0 0 4px; }
+.privacy-content h2 { color: var(--texto-forte); font-size: 15px; margin: 22px 0 6px; }
+.privacy-content p, .privacy-content li { font-size: 13px; line-height: 1.6; }
+.privacy-content ul { padding-left: 18px; display: grid; gap: 8px; }
+
 /* Tema escuro: cores por papel, sem filtros que alterem fotos, mapas ou PDFs. */
 :root[data-tema="escuro"] {
   --superficie: #18263b; --fundo: #101b2c; --campo: #132136;
