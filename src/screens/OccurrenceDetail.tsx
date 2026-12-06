@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Auditoria, Fiscal, Occurrence, OCCURRENCE_STATUSES, Vistoria, CATEGORIES, SUBCATEGORIES, URGENCY_LEVELS } from '@/lib/types';
-import { INSPECTION_COLUMNS } from '@/lib/columns';
+import { AUDIT_COLUMNS, INSPECTION_COLUMNS } from '@/lib/columns';
 import { PageTitle, Badge, UrgencyBadge, SkeletonList } from '@/components/ui';
 
 export function OccurrenceDetail({
@@ -44,7 +44,7 @@ export function OccurrenceDetail({
     const [{ data: vData }, { data: aData }, { data: fData }] = await Promise.all([
       // A vistoria é exibida sem as fotos "depois": data, ação, laudo e multa.
       supabase.from('vistorias').select(INSPECTION_COLUMNS).eq('ocorrencia_id', item.id).order('created_at', { ascending: false }),
-      supabase.from('auditoria').select('*').eq('ocorrencia_id', item.id).order('created_at', { ascending: false }),
+      supabase.from('auditoria').select(AUDIT_COLUMNS).eq('ocorrencia_id', item.id).order('created_at', { ascending: false }),
       supabase.rpc('get_fiscal_directory'),
     ]);
     setVistorias(vData ?? []);
@@ -158,12 +158,12 @@ export function OccurrenceDetail({
         title={isEditing ? 'Editar ocorrência' : item.categoria}
         action={
           fiscal && !isEditing ? (
-            <button className="icon-button light" onClick={() => setIsEditing(true)}>
-              <Edit2 size={18} />
+            <button className="icon-button light" onClick={() => setIsEditing(true)} aria-label="Editar ocorrência">
+              <Edit2 size={18} aria-hidden="true" />
             </button>
           ) : (
-            <button className="icon-button light" onClick={onClose}>
-              <X size={20} />
+            <button className="icon-button light" onClick={onClose} aria-label="Fechar detalhe">
+              <X size={20} aria-hidden="true" />
             </button>
           )
         }
@@ -259,7 +259,7 @@ export function OccurrenceDetail({
             </label>
           </div>
           {message && (
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {message}
             </div>
@@ -391,7 +391,7 @@ export function OccurrenceDetail({
             </label>
           </div>
           {message && (
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {message}
             </div>

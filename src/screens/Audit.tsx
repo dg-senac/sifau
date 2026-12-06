@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, FileCheck2, Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { AUDIT_COLUMNS, EXPORT_AUDIT_COLUMNS } from '@/lib/columns';
 import { Auditoria, OCCURRENCE_STATUSES } from '@/lib/types';
 import { PageTitle, EmptyState, SkeletonList } from '@/components/ui';
 import { ExportarRelatorio } from '@/components/ExportarRelatorio';
@@ -17,10 +18,10 @@ export function Audit() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    let query = supabase.from('auditoria').select('*').order('created_at', { ascending: false }).limit(50);
+    let query = supabase.from('auditoria').select(AUDIT_COLUMNS).order('created_at', { ascending: false }).limit(50);
     if (statusFilter !== 'Todos') query = query.eq('status_novo', statusFilter);
     const { data } = await query;
-    let enriched = data ?? [];
+    let enriched: (Auditoria & { fiscal_nome?: string })[] = data ?? [];
     if (enriched.length > 0) {
       const fiscalIds = [...new Set(enriched.map((l) => l.fiscal_id))];
       const [{ data: directory }, { data: administrators }] = await Promise.all([
@@ -45,7 +46,7 @@ export function Audit() {
   }, [statusFilter, search]);
 
   const loadExports = useCallback(async () => {
-    const { data } = await supabase.from('exportacoes_auditoria').select('*').order('created_at', { ascending: false }).limit(10);
+    const { data } = await supabase.from('exportacoes_auditoria').select(EXPORT_AUDIT_COLUMNS).order('created_at', { ascending: false }).limit(10);
     setExports(data ?? []);
   }, []);
 
@@ -135,6 +136,7 @@ export function Audit() {
         <Search size={17} />
         <input
           placeholder="Buscar por observação ou fiscal"
+          aria-label="Buscar por observação ou fiscal"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

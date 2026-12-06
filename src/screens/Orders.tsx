@@ -258,7 +258,7 @@ function OrderForm({
         </label>
       </div>
       {message && (
-        <div className="form-message">
+        <div className="form-message" role="status" aria-live="polite">
           <AlertTriangle size={16} />
           {message}
         </div>
@@ -332,8 +332,8 @@ function OrderDetail({ order: initialOrder, fiscal, onClose, isAdmin = false }: 
         eyebrow="Detalhe da OS"
         title={order.numero}
         action={
-          <button className="icon-button light" onClick={onClose}>
-            <X size={20} />
+          <button className="icon-button light" onClick={onClose} aria-label="Fechar detalhe da OS">
+            <X size={20} aria-hidden="true" />
           </button>
         }
       />

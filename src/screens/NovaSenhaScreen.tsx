@@ -115,7 +115,7 @@ export function NovaSenhaScreen({ problema, email, onConcluir }: NovaSenhaScreen
         ) : problema ? (
           <>
             <h2>O link não serve mais</h2>
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {problema}
             </div>
@@ -131,7 +131,7 @@ export function NovaSenhaScreen({ problema, email, onConcluir }: NovaSenhaScreen
                 />
               </label>
               {message && (
-                <div className="form-message">
+                <div className="form-message" role="status" aria-live="polite">
                   <AlertTriangle size={16} />
                   {message}
                 </div>
@@ -184,7 +184,7 @@ export function NovaSenhaScreen({ problema, email, onConcluir }: NovaSenhaScreen
                 />
               </label>
               {message && (
-                <div className="form-message">
+                <div className="form-message" role="status" aria-live="polite">
                   <AlertTriangle size={16} />
                   {message}
                 </div>

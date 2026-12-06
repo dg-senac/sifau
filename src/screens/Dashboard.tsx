@@ -17,6 +17,15 @@ import { COLUNAS_OCORRENCIAS } from '@/lib/modelosRelatorios';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+type PainelStats = {
+  total: number;
+  resolvidas: number;
+  atrasadas: number;
+  escalonadas: number;
+  categorias: { categoria: string; total: number }[];
+  ranking: { nome: string; resolvidas: number; total: number }[];
+};
+
 type DashboardOccurrence = {
   id: string;
   categoria: string;
@@ -44,17 +53,11 @@ export function Dashboard() {
     const fetchDashboardData = async () => {
       setLoading(true); setErroDetalhes(false);
       try {
-      const [total, resolved, overdue, occData] = await Promise.all([
-        supabase.from('ocorrencias').select('id', { count: 'exact', head: true }),
-        supabase
-          .from('ocorrencias')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'Resolvida'),
-        supabase
-          .from('ocorrencias')
-          .select('id', { count: 'exact', head: true })
-          .lt('sla_deadline', new Date().toISOString())
-          .not('status', 'in', '(Resolvida,Arquivada)'),
+      // Uma chamada agregada no banco em vez de paginar a tabela inteira para
+      // contar no cliente. O mapa continua com a consulta própria (ele precisa
+      // de coordenadas, que a agregação não devolve).
+      const [painel, occData] = await Promise.all([
+        supabase.rpc('get_dashboard_stats'),
         supabase
           .from('ocorrencias')
           .select('id, categoria, status, urgencia, latitude, longitude, created_at')
@@ -64,67 +67,36 @@ export function Dashboard() {
       ]);
 
       if (cancelado) return;
-      if (total.error || resolved.error || overdue.error || occData.error || total.count == null || resolved.count == null || overdue.count == null) {
-        throw new Error('Contagens de ocorrências indisponíveis.');
+      if (painel.error || occData.error || !painel.data) {
+        throw painel.error ?? occData.error ?? new Error('Estatísticas do painel indisponíveis.');
       }
-      setStats({
-        total: total.count ?? 0,
-        resolved: resolved.count ?? 0,
-        overdue: overdue.count ?? 0,
-      });
 
+      const dados = painel.data as PainelStats;
+      setStats({
+        total: dados.total ?? 0,
+        resolved: dados.resolvidas ?? 0,
+        overdue: dados.atrasadas ?? 0,
+      });
+      setEscalated(dados.escalonadas ?? 0);
       setOccurrences((occData.data ?? []) as DashboardOccurrence[]);
 
-      const categoryData = await carregarPaginas((inicio, fim) => supabase.from('ocorrencias').select('categoria').order('id').range(inicio, fim));
-      if (cancelado) return;
-      const counts: Record<string, number> = {};
-      (categoryData ?? []).forEach((row) => {
-        counts[row.categoria] = (counts[row.categoria] ?? 0) + 1;
-      });
-      const max = Math.max(...Object.values(counts), 1);
+      const categorias = dados.categorias ?? [];
+      const max = Math.max(...categorias.map((c) => c.total), 1);
       setByCategory(
-        Object.entries(counts).map(([categoria, count]) => ({
+        categorias.map(({ categoria, total }) => ({
           categoria,
-          count,
-          pct: Math.round((count / max) * 100),
-        })) as { categoria: string; count: number; pct: number }[],
+          count: total,
+          pct: Math.round((total / max) * 100),
+        })),
       );
 
-      const { count: escalatedCount, error: escalatedError } = await supabase
-        .from('ocorrencias')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'Escalonada');
-      if (cancelado) return;
-      if (escalatedError || escalatedCount == null) throw new Error('Contagem de escalonadas indisponível.');
-      setEscalated(escalatedCount);
-
-      const fiscalData = await carregarPaginas((inicio, fim) => supabase.from('ocorrencias').select('fiscal_designado, status').order('id').range(inicio, fim));
-      if (cancelado) return;
-      const byFiscal: Record<string, { resolvidas: number; total: number }> = {};
-      (fiscalData ?? []).forEach((row) => {
-        if (!row.fiscal_designado) return;
-        if (!byFiscal[row.fiscal_designado]) byFiscal[row.fiscal_designado] = { resolvidas: 0, total: 0 };
-        byFiscal[row.fiscal_designado].total++;
-        if (row.status === 'Resolvida') byFiscal[row.fiscal_designado].resolvidas++;
-      });
-      const ids = Object.keys(byFiscal);
-      if (ids.length === 0) {
-        setFiscalRanking([]);
-        return;
-      }
-      const { data: directory, error: directoryError } = await supabase.rpc('get_fiscal_directory');
-      if (cancelado) return;
-      if (directoryError) throw directoryError;
-      const fiscais = ((directory ?? []) as { id: string; nome: string }[]).filter((fiscal) => ids.includes(fiscal.id));
-      const ranking = fiscais.map((f) => ({
-        nome: f.nome,
-        resolvidas: byFiscal[f.id]?.resolvidas ?? 0,
-        compliance: byFiscal[f.id]?.total
-          ? Math.round((byFiscal[f.id].resolvidas / byFiscal[f.id].total) * 100)
-          : 0,
-      }));
-      ranking.sort((a, b) => b.resolvidas - a.resolvidas);
-      setFiscalRanking(ranking);
+      setFiscalRanking(
+        (dados.ranking ?? []).map(({ nome, resolvidas, total }) => ({
+          nome,
+          resolvidas,
+          compliance: total ? Math.round((resolvidas / total) * 100) : 0,
+        })),
+      );
       } catch (erro) {
         if (!cancelado) setErroDetalhes(true);
         console.error('Não foi possível carregar os detalhes de ocorrências:', erro);

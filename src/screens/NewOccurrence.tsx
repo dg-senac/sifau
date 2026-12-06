@@ -199,7 +199,9 @@ export function NewOccurrence({
     if (offline || !navigator.onLine) {
       const deadline = new Date(Date.now() + 72 * 3600000).toISOString();
       try {
-        queue(deadline);
+        // `await`: a fila grava no IndexedDB; sem esperar, o `catch` abaixo não
+        // veria a falha de cota e a ocorrência se perderia sem aviso.
+        await queue(deadline);
       } catch (error) {
         console.error('Não foi possível guardar a ocorrência neste aparelho:', error);
         setMessage('Não foi possível salvar offline. Libere espaço no aparelho e tente novamente.');
@@ -311,7 +313,7 @@ export function NewOccurrence({
             </button>
           )}
           {duplicateWarn && (
-            <div className="form-message"><AlertTriangle size={16} />{duplicateWarn}</div>
+            <div className="form-message" role="status" aria-live="polite"><AlertTriangle size={16} />{duplicateWarn}</div>
           )}
         </div>
 
@@ -374,7 +376,7 @@ export function NewOccurrence({
         </div>
 
         {message && (
-          <div className="form-message"><AlertTriangle size={16} />{message}</div>
+          <div className="form-message" role="status" aria-live="polite"><AlertTriangle size={16} />{message}</div>
         )}
         <button className="primary-button full" disabled={saving}>
           {saving ? <Loader2 className="spin" size={18} /> : 'Salvar ocorrência'}

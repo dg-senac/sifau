@@ -14,6 +14,7 @@ import {
 import { Documento } from '@/lib/types';
 import { fileUtils } from '@/lib/fileUtils';
 import { AnexoImagem, BotaoBaixarAnexo } from '@/components/StorageFile';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 interface DocumentGalleryProps {
   documentos: Documento[];
@@ -37,6 +38,9 @@ export function DocumentGallery({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [uploadError, setUploadError] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { containerRef: lightboxRef, onKeyDown: lightboxKeyDown } = useModalFocus<HTMLDivElement>(
+    () => setSelectedDoc(null),
+  );
 
   const filteredDocs = [...documentos].sort((a, b) => a.ordem - b.ordem);
   const imageDocs = filteredDocs.filter(d => d.tipo_documento === 'foto');
@@ -197,12 +201,13 @@ export function DocumentGallery({
                     {editable && onDelete && (
                       <button
                         className="icon-button delete"
+                        aria-label={`Excluir ${doc.titulo || doc.arquivo_nome || 'documento'}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           onDelete(doc.id);
                         }}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -268,9 +273,10 @@ export function DocumentGallery({
                     {editable && onDelete && (
                       <button
                         className="icon-button delete"
+                        aria-label={`Excluir ${doc.titulo || doc.arquivo_nome || 'documento'}`}
                         onClick={() => onDelete(doc.id)}
                       >
-                        <Trash2 size={18} />
+                        <Trash2 size={18} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -301,9 +307,18 @@ export function DocumentGallery({
       {/* Modal de visualização de imagem */}
       {selectedDoc && isImage(selectedDoc) && (
         <div className="image-modal" onClick={() => setSelectedDoc(null)}>
-          <div className="image-modal-content" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="image-modal-content"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedDoc.titulo || selectedDoc.arquivo_nome || 'Visualizador de imagem'}
+            ref={lightboxRef}
+            onKeyDown={lightboxKeyDown}
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               className="modal-close"
+              aria-label="Fechar visualizador"
               onClick={() => setSelectedDoc(null)}
             >
               <X size={24} />

@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Loader2, MessageSquare, RefreshCw, Send } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { ADMIN_MESSAGE_COLUMNS } from '@/lib/columns';
 import { Fiscal } from '@/lib/types';
 import { EmptyState, PageTitle, SkeletonList } from '@/components/ui';
 import { AnexoDaMensagem } from '@/components/AnexoDaMensagem';
@@ -33,7 +34,7 @@ export function MessagesScreen({ fiscal }: { fiscal: Fiscal | null }) {
     setLoading(true);
     const { data, error: loadError } = await supabase
       .from('admin_messages')
-      .select('*')
+      .select(ADMIN_MESSAGE_COLUMNS)
       .eq('fiscal_id', fiscalId)
       .order('created_at', { ascending: true })
       .limit(100);

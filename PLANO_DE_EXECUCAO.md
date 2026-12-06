@@ -222,13 +222,37 @@ Duas correções que impediriam a compilação mesmo com o Capacitor de volta:
 
 - **O que falta para distribuir de verdade:** a chave de assinatura do órgão. O run avisou em letra clara: *"Sem a chave de assinatura: o APK sai de TESTE (assinado com a chave de depuração). Serve para conferir o aplicativo, não para distribuir."* Os segredos `ANDROID_KEYSTORE_*` ainda não estão configurados no repositório, e os comandos para gerar a chave estão no `README.md`.
 
-### ⬜ Passo 16 — Landing page (repo separado)
-- **O que muda:** hero com prints reais do app, seção de recursos, **botão principal = baixar APK** / **secundário = testar o PWA**, FAQ, contato, link da política de privacidade.
-- **Pré-requisito:** passos 13–15 prontos (marca + download + PWA), senão o site não tem o que mostrar.
+### ✅ Passo 16 — Landing page
+- **O que muda:** `site/` com `index.html` + `estilo.css` + `assets/`, sem build e sem dependência externa. Hero, seis cartões de recursos, "como começa", quatro perguntas frequentes, **botão principal = baixar APK** (`/releases/latest`, que o workflow do passo 15 mantém atualizado) e **secundário = testar o PWA**, além dos links de privacidade e do código.
+- **Como publicar:** projeto Vercel separado com *Root Directory* = `site` (o app continua no dele), ou GitHub Pages. O passo a passo e a conferência estão em `site/LEIA-ME.md`.
+- **O que falta:** uma **captura real** da Central no lugar do ícone provisório, e — o de sempre — a chave de assinatura do APK para o botão principal levar a uma versão distribuível.
 
-### ⬜ Passo 17 — Política de privacidade
-- **O que muda:** página de privacidade.
-- **Por que não pode ficar de fora:** o app coleta geolocalização contínua e o próprio README manda informar isso. LGPD e Play Store exigem, e a landing page precisa do link.
+### ✅ Passo 17 — Política de privacidade
+- **O que muda:** `src/screens/PrivacyScreen.tsx`, pública em **`#/privacidade`** — acessível **sem login**, de propósito: a loja exige o link e quem se cadastra precisa ler antes. Cobre identificação, registros de fiscalização, **geolocalização contínua durante o turno** (com o direito de desligar), trilha de auditoria, push, base legal (LGPD), compartilhamento, retenção, segurança e direitos.
+- **Onde aparece:** rodapé da tela de login (`AuthScreen`), item no menu "Mais" (`MoreScreen`) e rodapé da landing page.
+- **Por que não podia ficar de fora:** o app coleta geolocalização contínua e o próprio README manda informar isso; LGPD e Play Store exigem, e a landing page precisa do link.
+
+---
+
+## Revisão de qualidade (auditoria de dezembro/2026)
+
+Depois dos 17 passos, uma auditoria do código encontrou três faixas de problema. Todas foram tratadas, na ordem pedida (alta → média → baixa):
+
+| Faixa | Problema | O que foi feito |
+|---|---|---|
+| **Alta** | Um erro de renderização derrubava o app numa tela branca | `components/ErrorBoundary.tsx` + `lib/telemetria.ts` (erros globais e de render; envio opcional por `VITE_TELEMETRY_URL`, sem SDK) |
+| **Alta** | `select('*')` restante em sete arquivos | constantes explícitas em `lib/columns.ts` para fiscais, localização, mensagens, logs, auditoria, exportações e notificações |
+| **Alta** | Navegação só por estado: sem deep-link nem botão voltar confiável | `lib/useHashRoute.ts` (`#/dashboard`, …), preservando o fragmento de credenciais que a recuperação de senha usa |
+| **Média** | Painel baixava a tabela inteira para contar no cliente | RPC `get_dashboard_stats()` (SECURITY INVOKER, respeita a RLS), com migration e espelho no `SETUP_COMPLETO.sql` |
+| **Média** | Fila offline em `localStorage` com fotos em base64 (cota ~5 MB) | `lib/offlineQueue.ts` em **IndexedDB**, migração automática do formato antigo, espelho leve para o aviso e escrita assíncrona **aguardada** pelos chamadores (antes o `try/catch` não pegava nada) |
+| **Média** | `AdminScreen` com 1.009 linhas e ~20 estados | 240 linhas + `screens/admin/` (3 hooks e 4 componentes) |
+| **Média** | Acessibilidade fraca: modais sem foco, botões de ícone sem rótulo | `lib/useModalFocus.ts` (foco preso, Esc, retorno do foco), `aria-label` nos controles, `aria-live` nas mensagens e `role="dialog"` nos modais |
+| **Baixa** | `index.css` monolítico (745 linhas) | dividido em `styles/base`, `admin`, `campo`, `tema-escuro`; `index.css` só declara a ordem (regras conferidas uma a uma) |
+| **Baixa** | `npm audit` com 2 vulnerabilidades altas em produção | `npm audit fix`: **0 em dependências de produção** (o que resta é do CLI do Capacitor, só na hora de gerar o APK) |
+| **Baixa** | Sem separação de bibliotecas no pacote | `manualChunks` no Vite: react, supabase e leaflet em pacotes próprios; o mapa só baixa quando aberto |
+| **Baixa** | Landing e privacidade pendentes | passos 16 e 17 acima |
+
+**Verificação:** `npm run verify` completo (typecheck, lint, 45 testes unitários, marca, assets, PWA, release, Android, colunas, SQL, migrations, **paridade dos dois caminhos de instalação** e re-execução do script) — verde; `node tests/compare-install-paths.mjs` 38 funções nos dois caminhos.
 
 ---
 
@@ -240,7 +264,8 @@ Fase B  Passos 5-6    correções rápidas         ✅ resolve desempenho e higi
 Fase C  Passos 7-9    banco reconstruído        ✅ resolve bugs 1 e 2
 Fase D  Passo 10      fotos no Storage          ✅ resolve bug 3  ← app+banco OK
 Fase E  Passos 11-12  senhas + CI               ✅ fecha lacunas bloqueantes
-Fase F  Passos 13-17  marca + distribuição      ✅ caminho para a landing page
+Fase F  Passos 13-17  marca + distribuição      ✅ landing e privacidade no ar
+Auditoria  Qualidade   alta → média → baixa      ✅ 10 frentes, verificação verde
 ```
 
 **O que você pediu — "app e banco funcionando sem bug nenhum" — fica pronto no fim da Fase D (passo 10).** As fases E e F são o caminho para o lançamento.

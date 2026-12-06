@@ -6,8 +6,11 @@ import { AppShell, LoadingScreen } from '@/components/AppShell';
 import { useSession } from '@/lib/useSession';
 import { signOut } from '@/lib/authActions';
 import { SkeletonPage } from '@/components/ui';
+import { FISCAL_COLUMNS } from '@/lib/columns';
+import { useHashRoute, usePaginaPrivacidade } from '@/lib/useHashRoute';
 import { AuthScreen } from '@/screens/AuthScreen';
 import { NovaSenhaScreen } from '@/screens/NovaSenhaScreen';
+import { PrivacyScreen } from '@/screens/PrivacyScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { NewOccurrence } from '@/screens/NewOccurrence';
 import { Inspection } from '@/screens/Inspection';
@@ -39,10 +42,13 @@ type AccessState = 'idle' | 'checking' | 'allowed' | 'pending' | 'banned' | 'err
 
 function App() {
   const { session, loading, recuperacao, encerrarRecuperacao } = useSession();
+  const paginaPrivacidade = usePaginaPrivacidade();
   const currentUserRef = useRef(session?.user.id);
   currentUserRef.current = session?.user.id;
   const [accessUserId, setAccessUserId] = useState<string | null>(null);
-  const [screen, setScreen] = useState<Screen>('home');
+  // A tela vive no hash (`#/dashboard`): deep-link, botão voltar e tela
+  // compartilhável. Ver lib/useHashRoute.ts.
+  const [screen, setScreen] = useHashRoute();
   const [profileError, setProfileError] = useState(false);
   const [fiscal, setFiscal] = useState<Fiscal | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -52,6 +58,7 @@ function App() {
   useEffect(() => {
     const userId = session?.user.id;
     setAccessUserId(userId ?? null);
+    // Troca de conta (ou saída) volta ao início; o hash acompanha.
     setScreen('home');
     setUnreadCount(0);
     setProfileError(false);
@@ -134,7 +141,7 @@ function App() {
       window.clearInterval(intervalId);
       window.removeEventListener('focus', verifyOnFocus);
     };
-  }, [session?.user.id]);
+  }, [session?.user.id, setScreen]);
 
   const sessionUserId = session?.user.id;
   const loadFiscal = useCallback(async () => {
@@ -146,7 +153,7 @@ function App() {
     setProfileError(false);
     const { data, error } = await supabase
       .from('fiscais')
-      .select('*')
+      .select(FISCAL_COLUMNS)
       .eq('id', sessionUserId)
       .maybeSingle();
 
@@ -171,7 +178,8 @@ function App() {
       if (isAdmin) return 'admin';
       return atual === 'admin' ? 'home' : atual;
     });
-  }, [isAdmin]);
+    // `setScreen` é estável (useCallback sem dependências em useHashRoute).
+  }, [isAdmin, setScreen]);
 
   useEffect(() => {
     setQueueUser(accessState === 'allowed' && accessUserId === sessionUserId ? sessionUserId ?? null : null);
@@ -233,7 +241,7 @@ function App() {
     } catch (error) {
       console.error('Erro ao acessar localStorage:', error);
     }
-  }, [accessState]);
+  }, [accessState, setScreen]);
 
   useEffect(() => {
     const fiscalId = fiscal?.id;
@@ -266,6 +274,10 @@ function App() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [accessState, fiscal?.id, isAdmin]);
+
+  // A política de privacidade é pública: vem antes de qualquer checagem de
+  // sessão ou de configuração, para quem ainda não tem conta poder lê-la.
+  if (paginaPrivacidade) return <PrivacyScreen />;
 
   if (!isSupabaseConfigured) {
     return (

@@ -202,7 +202,7 @@ export function AuthScreen() {
             </label>
           )}
           {message && (
-            <div className="form-message">
+            <div className="form-message" role="status" aria-live="polite">
               <AlertTriangle size={16} />
               {message}
             </div>
@@ -255,7 +255,10 @@ export function AuthScreen() {
           </button>
         )}
       </div>
-      <small className="auth-footer">Acesso restrito a fiscais municipais</small>
+      <small className="auth-footer">
+        Acesso restrito a fiscais municipais ·{' '}
+        <a className="link-button" href="#/privacidade">Política de privacidade</a>
+      </small>
     </div>
   );
 }

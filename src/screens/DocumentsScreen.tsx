@@ -20,6 +20,7 @@ import { AnexoImagem, BotaoBaixarAnexo } from '@/components/StorageFile';
 import { DocumentGallery } from '@/components/DocumentGallery';
 import { DocumentHistory } from '@/components/DocumentHistory';
 import { PageTitle, EmptyState, SkeletonPage } from '@/components/ui';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 type ViewMode = 'gallery' | 'history';
 type FilterType = 'all' | 'ocorrencia' | 'vistoria' | 'ordem_servico' | 'general';
@@ -32,6 +33,9 @@ export function DocumentsScreen({ fiscal }: { fiscal: Fiscal | null }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDoc, setSelectedDoc] = useState<Documento | null>(null);
   const [uploading, setUploading] = useState(false);
+  const { containerRef: modalRef, onKeyDown: modalKeyDown } = useModalFocus<HTMLDivElement>(
+    () => setSelectedDoc(null),
+  );
 
   const loadDocuments = useCallback(async () => {
     if (!fiscal) {
@@ -157,6 +161,7 @@ export function DocumentsScreen({ fiscal }: { fiscal: Fiscal | null }) {
             className="icon-button"
             onClick={loadDocuments}
             disabled={loading}
+            aria-label="Atualizar documentos"
           >
             <RefreshCw className={loading ? 'spin' : ''} size={20} />
           </button>
@@ -306,11 +311,19 @@ export function DocumentsScreen({ fiscal }: { fiscal: Fiscal | null }) {
       {/* Modal de visualização */}
       {selectedDoc && (
         <div className="modal-overlay" onClick={() => setSelectedDoc(null)}>
-          <div className="document-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="document-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedDoc.titulo || selectedDoc.arquivo_nome || 'Documento'}
+            ref={modalRef}
+            onKeyDown={modalKeyDown}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-header">
               <h3>{selectedDoc.titulo || selectedDoc.arquivo_nome || 'Documento'}</h3>
-              <button onClick={() => setSelectedDoc(null)} className="icon-button">
-                <Plus size={20} className="rotate-45" />
+              <button onClick={() => setSelectedDoc(null)} className="icon-button" aria-label="Fechar documento">
+                <Plus size={20} className="rotate-45" aria-hidden="true" />
               </button>
             </div>
             
@@ -349,6 +362,7 @@ export function DocumentsScreen({ fiscal }: { fiscal: Fiscal | null }) {
               <div className="modal-actions">
                 <button
                   className="icon-button delete"
+                  aria-label="Excluir documento"
                   onClick={() => {
                     handleDelete(selectedDoc.id);
                     setSelectedDoc(null);

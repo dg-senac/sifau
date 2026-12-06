@@ -199,7 +199,9 @@ function InspectionForm({
 
     if (!navigator.onLine) {
       try {
-        queueInspection();
+        // A gravação é assíncrona (IndexedDB): sem `await`, uma falha de cota
+        // viraria promise rejeitada e a vistoria se perderia em silêncio.
+        await queueInspection();
       } catch (error) {
         console.error('Não foi possível guardar a vistoria neste aparelho:', error);
         setMessage('Não foi possível salvar a vistoria offline. Libere espaço no aparelho e tente novamente.');
@@ -276,7 +278,7 @@ function InspectionForm({
   return (
     <>
       <PageTitle eyebrow="Vistoria em andamento" title={item.categoria}
-        action={<button className="icon-button light" onClick={() => onClose()}><X size={20} /></button>} />
+        action={<button className="icon-button light" aria-label="Fechar" onClick={() => onClose()}><X size={20} aria-hidden="true" /></button>} />
       <div className="occurrence-detail">
         <p>{item.descricao}</p>
         <div className="card-meta">
@@ -326,7 +328,7 @@ function InspectionForm({
           <PhotoUpload photos={photos} onChange={setPhotos} max={5} minRequired={1} label="Anexar foto" hint="Mínimo 1 foto obrigatória" />
         </div>
 
-        {message && <div className="form-message"><AlertTriangle size={16} />{message}</div>}
+        {message && <div className="form-message" role="status" aria-live="polite"><AlertTriangle size={16} />{message}</div>}
         <button className="primary-button full" disabled={saving}>
           {saving ? <Loader2 className="spin" size={18} /> : 'Finalizar vistoria'}
         </button>
