@@ -95,7 +95,7 @@ posição do erro.
 
 ```js
 await t.test('descrição do comportamento esperado', async () => {
-  const visible = await db.as(IDS.pending, 'authenticated', async () =>
+  const visible = await db.as(IDS.suspended, 'authenticated', async () =>
     Number((await db.query('SELECT count(*) AS n FROM public.ocorrencias')).rows[0].n));
   t.count(visible, 0, 'ocorrências visíveis ao pendente');
 });

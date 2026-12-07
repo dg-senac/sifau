@@ -36,7 +36,7 @@ npm audit
 4. Promova esse usuário no SQL Editor usando `public.bootstrap_admin`, conforme [`ADMIN_SETUP.md`](ADMIN_SETUP.md).
 5. Configure `.env` com a URL e a chave pública do projeto.
 
-O trigger de cadastro cria fiscais **inativos**; um administrador precisa aprovar o acesso no painel. Ocorrências novas ficam sem responsável e aparecem na triagem administrativa, onde um administrador as atribui a um fiscal ativo; a distribuição automática por região ainda não é oferecida. O SQL de instalação também ativa RLS, restringe privilégios das tabelas e registra alterações operacionais na trilha de auditoria.
+Não há cadastro público: a conta é criada pelo administrador no painel (`admin_create_fiscal()`), já **ativa**, e entregue à pessoa com a senha inicial. `ativo = false` significa **suspensão**, não fila de aprovação. Ocorrências novas ficam sem responsável e aparecem na triagem administrativa, onde um administrador as atribui a um fiscal ativo; a distribuição automática por região ainda não é oferecida. O SQL de instalação também ativa RLS, restringe privilégios das tabelas e registra alterações operacionais na trilha de auditoria.
 
 ### Banco já existente
 
@@ -46,7 +46,7 @@ Não execute o script completo sobre um banco em uso. Aplique somente as migrati
 supabase/migrations/*.sql
 ```
 
-A migration `20261012090000_harden_access_and_audit.sql` inclui mudanças de RLS, cadastro pendente, auditoria e RPCs. Faça backup e revise políticas/dados antes de aplicar em produção. A migration elimina localizações duplicadas por fiscal para manter somente a mais recente.
+A migration `20261012090000_harden_access_and_audit.sql` inclui mudanças de RLS, auditoria e RPCs. (O cadastro pendente que ela menciona foi substituído por `20261207000000_cadastro_por_admin_e_series_mensais.sql`.) Faça backup e revise políticas/dados antes de aplicar em produção. A migration elimina localizações duplicadas por fiscal para manter somente a mais recente.
 
 ### Testes do banco
 
@@ -230,7 +230,7 @@ está em `public/` à mão:** o teste `npm run test:pwa` reprova, de propósito.
 
 ## Segurança e operação
 
-- Sessões e perfis são verificados pelo servidor; contas pendentes ou banidas não acessam as tabelas operacionais.
+- Sessões e perfis são verificados pelo servidor; contas suspensas ou banidas não acessam as tabelas operacionais. Não há cadastro público: quem cria a conta é o administrador, e ela já nasce ativa.
 - **Senhas:** o fiscal recupera o acesso sozinho ("Esqueci minha senha") e troca a senha no perfil. A troca exige a senha atual, e depois dela as outras sessões são encerradas. O link do e-mail cria uma sessão antes de a senha mudar — por isso o app mostra a tela de definir senha **antes** de deixar entrar. Para o link funcionar, o endereço do app precisa estar em *Additional Redirect URLs* no painel do Supabase e em `VITE_APP_URL` (ver `supabase/ROTEIRO_APLICACAO.md`, etapa 5).
 - Dados offline ficam no **IndexedDB** do aparelho (com migração automática das filas antigas em `localStorage`), separados por usuário, e são enviados quando a conexão retorna. Se o IndexedDB não estiver disponível, a fila cai no `localStorage` e o aviso de pendências informa "armazenamento reduzido". Em aparelho compartilhado, encerre a sessão e proteja o dispositivo.
 - **Erros:** o app sempre registra no console; se `VITE_TELEMETRY_URL` estiver definido, também envia o erro por `sendBeacon` para um coletor (Sentry ou endpoint próprio), sem SDK e sem bloquear a tela. Sem a variável, nada sai do aparelho.

@@ -70,7 +70,7 @@ function corStatus(valor: ValorRelatorio): string | undefined {
     case 'Resolvida': case 'Concluída': case 'Ativo': case 'Pago': return '#dff2e6';
     case 'Crítica': case 'Suspenso': case 'Cancelada': case 'Escalonada': return '#fce4e4';
     case 'Em vistoria': case 'Atribuída': case 'Triada': return '#e2edfc';
-    case 'Aberta': case 'Pendente': case 'Pendente / desativado': case 'Alta': return '#fff0ce';
+    case 'Aberta': case 'Pendente': case 'Alta': return '#fff0ce';
     default: return undefined;
   }
 }

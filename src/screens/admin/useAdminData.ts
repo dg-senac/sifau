@@ -9,6 +9,8 @@ import type { Fiscal } from '@/lib/types';
 export type FiscalWithStatus = Fiscal & {
   is_online: boolean;
   last_seen: string;
+  /** Último registro feito pelo fiscal (qualquer módulo), ou null se nunca registrou. */
+  ultimo_registro: string | null;
   current_location: { lat: number; lng: number } | null;
   battery_level: number | null;
   occurrence_count: number;
@@ -34,7 +36,7 @@ type LocationRow = {
   last_seen: string;
 };
 
-type OccurrenceStatsRow = { fiscal_registrou: string | null; status: string };
+type OccurrenceStatsRow = { fiscal_registrou: string | null; status: string; created_at: string };
 type BanRow = { id: string; ban_type: 'temporary' | 'permanent'; expires_at: string | null };
 
 const STATS_VAZIO: AdminStats = {
@@ -70,7 +72,9 @@ export function useAdminData() {
         supabase.from('fiscais').select(FISCAL_COLUMNS),
         supabase.from('fiscal_location').select(FISCAL_LOCATION_COLUMNS).order('last_seen', { ascending: false }),
         supabase.from('banned_users').select('id, ban_type, expires_at'),
-        supabase.from('ocorrencias').select('fiscal_registrou, status'),
+        // `created_at` entra aqui para o painel saber quem nunca registrou nada:
+        // o histórico completo já está na própria tabela que esta consulta lê.
+        supabase.from('ocorrencias').select('fiscal_registrou, status, created_at'),
         supabase.from('auditoria').select('id', { count: 'exact', head: true })
           .eq('status_novo', 'Resolvida').gte('created_at', startOfDay.toISOString()),
       ]);
@@ -100,12 +104,17 @@ export function useAdminData() {
       });
 
       const occurrenceStats = new Map<string, { total: number; resolved: number }>();
+      const ultimoRegistro = new Map<string, string>();
       occurrences.forEach((occurrence) => {
         if (!occurrence.fiscal_registrou) return;
         const current = occurrenceStats.get(occurrence.fiscal_registrou) ?? { total: 0, resolved: 0 };
         current.total += 1;
         if (occurrence.status === 'Resolvida') current.resolved += 1;
         occurrenceStats.set(occurrence.fiscal_registrou, current);
+        const anterior = ultimoRegistro.get(occurrence.fiscal_registrou);
+        if (!anterior || occurrence.created_at > anterior) {
+          ultimoRegistro.set(occurrence.fiscal_registrou, occurrence.created_at);
+        }
       });
 
       const processedFiscais: FiscalWithStatus[] = fiscaisData.map((fiscal) => {
@@ -119,6 +128,9 @@ export function useAdminData() {
         return {
           ...fiscal,
           is_online: isOnline,
+          // `last_seen` é o "visto agora" (localização); `ultimo_registro` é
+          // trabalho de fato — os dois respondem perguntas diferentes.
+          ultimo_registro: ultimoRegistro.get(fiscal.id) ?? null,
           last_seen: lastSeen,
           current_location: hasCoordinates ? { lat: location.latitude, lng: location.longitude } : null,
           battery_level: location?.battery_level ?? null,

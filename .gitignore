@@ -26,3 +26,6 @@ dist-ssr
 # Private Firebase project configuration and service-account credentials
 **/google-services.json
 **/*service-account*.json
+
+# Prévia local de UI (mock de dados) — não vai para o repositório
+.arena-preview

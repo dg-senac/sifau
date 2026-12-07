@@ -78,25 +78,27 @@ export default {
       });
     });
 
-    await t.test('administrador aprova um fiscal pelo RPC do painel', async () => {
+    await t.test('administrador reativa uma conta suspensa pelo RPC do painel', async () => {
       await db.as(IDS.admin, 'authenticated', async () => {
-        await db.query(`SELECT public.set_fiscal_active($1, true)`, [IDS.pending]);
+        await db.query(`SELECT public.set_fiscal_active($1, true)`, [IDS.suspended]);
       });
-      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.pending]);
-      t.eq(rows[0].ativo, true, 'fiscal aprovado');
+      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.suspended]);
+      t.eq(rows[0].ativo, true, 'conta reativada');
     });
 
-    await t.test('aprovação registra a ação em admin_logs', async () => {
+    await t.test('reativação registra a ação em admin_logs', async () => {
       const { rows } = await db.owner(
-        `SELECT action, target_id FROM public.admin_logs WHERE target_id = $1`, [IDS.pending]);
+        `SELECT action, target_id FROM public.admin_logs WHERE target_id = $1
+         ORDER BY created_at DESC`, [IDS.suspended]);
       t.ok(rows.length >= 1, 'registro de auditoria administrativa');
       t.eq(rows[0].action, 'ACTIVATE_FISCAL', 'ação registrada');
     });
 
-    await t.test('fiscal comum não aprova nem desaprova ninguém', async () => {
-      // Aprova o fiscal "active" pelo caminho legítimo antes de testar.
+    await t.test('fiscal comum não suspende nem reativa ninguém', async () => {
+      // Suspende o alvo pelo caminho legítimo antes de testar: `IDS.other` já
+      // entra ativo (o trigger não cria mais conta pendente).
       await db.as(IDS.admin, 'authenticated', async () => {
-        await db.query(`SELECT public.set_fiscal_active($1, true)`, [IDS.active]);
+        await db.query(`SELECT public.set_fiscal_active($1, false)`, [IDS.other]);
       });
 
       await db.as(IDS.active, 'authenticated', async () => {
@@ -106,12 +108,12 @@ export default {
         );
       });
       const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.other]);
-      t.eq(rows[0].ativo, false, 'alvo permanece inativo');
+      t.eq(rows[0].ativo, false, 'alvo permanece suspenso');
     });
 
     await t.test('atribuição e redistribuição desativadas inclusive para administradores', async () => {
       const id = await createOccurrence(db, IDS.active);
-      for (const ator of [IDS.admin, IDS.active, IDS.pending, IDS.other]) {
+      for (const ator of [IDS.admin, IDS.active, IDS.suspended, IDS.other]) {
         await db.as(ator, 'authenticated', async () => {
           await t.denies(() => db.query('SELECT public.assign_occurrence($1,$2)', [id, IDS.other]));
           await t.denies(() => db.query('SELECT public.redistribute_occurrence($1,$2)', [id, IDS.other]));
@@ -121,15 +123,29 @@ export default {
       t.eq(rows[0], { fiscal_registrou: IDS.active, fiscal_designado: null, status: 'Aberta' });
     });
 
-    await t.test('diretório de fiscais não expõe dados sensíveis', async () => {
+    await t.test('diretório de fiscais não expõe dados sensíveis ao fiscal comum', async () => {
       await db.as(IDS.active, 'authenticated', async () => {
         const { rows } = await db.query(`SELECT * FROM public.get_fiscal_directory()`);
         t.ok(rows.length >= 1, 'diretório retornou registros');
         const columns = Object.keys(rows[0]);
         t.ok(columns.includes('nome'), 'diretório inclui o nome');
-        t.ok(!columns.includes('email'), 'diretório NÃO inclui e-mail');
+        // O e-mail agora faz parte do contrato — mas só chega ao administrador
+        // (o RPC filtra as colunas por `is_admin()`), e o valor vem nulo para
+        // os demais. É o que permite o painel mostrar a conta inteira.
+        t.ok(rows.every((linha) => linha.email === null), 'diretório NÃO entrega e-mail ao fiscal comum');
         t.ok(!columns.includes('telefone'), 'diretório NÃO inclui telefone');
       });
+    });
+
+    await t.test('administrador recebe e-mail, data de criação e último registro no diretório', async () => {
+      await createOccurrence(db, IDS.active);
+      const { rows } = await db.as(IDS.admin, 'authenticated', () =>
+        db.query(`SELECT * FROM public.get_fiscal_directory()`));
+      const doAtivo = rows.find((linha) => linha.id === IDS.active);
+      t.ok(doAtivo, 'administrador vê a equipe inteira');
+      t.eq(doAtivo.email, 'ativo@prefeitura.gov.br', 'e-mail visível ao administrador');
+      t.ok(doAtivo.created_at instanceof Date || typeof doAtivo.created_at === 'string', 'data de criação presente');
+      t.ok(doAtivo.last_seen, 'último registro calculado a partir do trabalho do fiscal');
     });
   },
 };

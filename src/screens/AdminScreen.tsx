@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, CheckCircle, Download, FileText, LogOut, RefreshCw,
-  Search, ShieldCheck, XCircle,
+  AlertTriangle, BarChart3, CheckCircle, Download, FileText, LogOut, RefreshCw,
+  Search, ShieldCheck, UserPlus, Users, XCircle,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { baixarArquivo, carregarPaginas, gerarArquivoRelatorio, type FormatoRelatorio } from '@/lib/relatorios';
@@ -11,9 +11,11 @@ import { AdminStats, FiscalCard } from './admin/AdminStats';
 import { AdminChatModal } from './admin/AdminChatModal';
 import { AdminBanModal } from './admin/AdminBanModal';
 import { AdminLogsModal } from './admin/AdminLogsModal';
+import { AdminNovaContaModal, type NovaConta } from './admin/AdminNovaContaModal';
 import { useAdminData, type FiscalWithStatus } from './admin/useAdminData';
 import { useAdminChat } from './admin/useAdminChat';
 import { useAdminAcoes } from './admin/useAdminAcoes';
+import { PainelGraficos } from './admin/PainelGraficos';
 
 /**
  * Painel administrativo.
@@ -33,11 +35,15 @@ export function AdminScreen() {
   const [showBanModal, setShowBanModal] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
   const [mostrarExportacao, setMostrarExportacao] = useState(false);
+  const [aba, setAba] = useState<'equipe' | 'graficos'>('equipe');
+  const [mostrarNovaConta, setMostrarNovaConta] = useState(false);
 
   const {
     fiscais, stats, loading, refreshing, authorized, pageError, loadData, refresh,
   } = useAdminData();
-  const { logs, loadLogs, setFiscalActive, banUser, unbanUser, logout } = useAdminAcoes(loadData, setActionMessage);
+  const {
+    logs, loadLogs, setFiscalActive, criarFiscal, banUser, unbanUser, logout,
+  } = useAdminAcoes(loadData, setActionMessage);
   const chat = useAdminChat(selectedFiscal?.id, setActionMessage);
 
   // Filtro local: os dados já vieram agregados do banco.
@@ -58,7 +64,7 @@ export function AdminScreen() {
 
   useEffect(() => {
     if (!selectedFiscal) return;
-    // Mantém o modal apontando para o fiscal atualizado (ex.: após aprovação).
+    // Mantém o modal apontando para o fiscal atualizado (ex.: após suspensão).
     const atualizado = fiscais.find((fiscal) => fiscal.id === selectedFiscal.id);
     if (atualizado && atualizado !== selectedFiscal) setSelectedFiscal(atualizado);
   }, [fiscais, selectedFiscal]);
@@ -72,9 +78,9 @@ export function AdminScreen() {
     baixarArquivo(await gerarArquivoRelatorio({
       titulo: 'Diretório de fiscais',
       nomeArquivo: 'fiscais_sifau',
-      escopo: 'Todos os fiscais acessíveis ao administrador. Os filtros da tela não se aplicam a este arquivo. Situação cadastral indica a ativação do perfil; banimentos são controles separados.',
+      escopo: 'Todos os fiscais acessíveis ao administrador. Os filtros da tela não se aplicam a este arquivo. A situação indica se a conta está ativa ou suspensa; banimento é um controle separado.',
       colunas: COLUNAS_FISCAIS,
-      linhas: dados.map((fiscal) => ({ ...fiscal, situacao: fiscal.ativo ? 'Ativo' : 'Pendente / desativado' })),
+      linhas: dados.map((fiscal) => ({ ...fiscal, situacao: fiscal.ativo ? 'Ativo' : 'Suspenso' })),
       geradoEm,
     }, formato));
   }, []);
@@ -124,6 +130,13 @@ export function AdminScreen() {
             <Download size={20} />
           </button>
           <button
+            onClick={() => setMostrarNovaConta(true)}
+            className="primary-button small"
+            aria-label="Criar nova conta de fiscal"
+          >
+            <UserPlus size={18} aria-hidden="true" /> Nova conta
+          </button>
+          <button
             onClick={() => { setShowLogs(true); void loadLogs(); }}
             className="icon-button"
             aria-label="Logs de atividades"
@@ -146,65 +159,90 @@ export function AdminScreen() {
         />
       )}
 
-      <AdminStats stats={stats} />
-
-      <div className="info-message" role="note">
-        Área administrativa: gestão geral e aprovação de contas. A distribuição de trabalho está
-        desativada; cada usuário cuida dos próprios registros.
+      <div className="admin-tabs" role="tablist" aria-label="Seções do painel">
+        <button
+          role="tab"
+          aria-selected={aba === 'equipe'}
+          className={aba === 'equipe' ? 'active' : ''}
+          onClick={() => setAba('equipe')}
+        >
+          <Users size={17} aria-hidden="true" /> Equipe
+        </button>
+        <button
+          role="tab"
+          aria-selected={aba === 'graficos'}
+          className={aba === 'graficos' ? 'active' : ''}
+          onClick={() => setAba('graficos')}
+        >
+          <BarChart3 size={17} aria-hidden="true" /> Gráficos
+        </button>
       </div>
 
-      <div className="admin-filters">
-        <div className="search-box">
-          <Search size={18} aria-hidden="true" />
-          <input
-            type="search"
-            placeholder="Buscar por nome, email ou bairro..."
-            aria-label="Buscar fiscal por nome, email ou bairro"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-          />
-        </div>
-        <div className="filter-buttons" role="group" aria-label="Filtrar por situação">
-          {([
-            ['all', 'Todos'],
-            ['online', 'Online'],
-            ['offline', 'Offline'],
-          ] as const).map(([valor, rotulo]) => (
-            <button
-              key={valor}
-              className={statusFilter === valor ? 'active' : ''}
-              aria-pressed={statusFilter === valor}
-              onClick={() => setStatusFilter(valor)}
-            >
-              {valor === 'online' && <CheckCircle size={16} aria-hidden="true" />}
-              {valor === 'offline' && <XCircle size={16} aria-hidden="true" />}
-              {rotulo}
-            </button>
-          ))}
-        </div>
-      </div>
+      {aba === 'graficos' ? (
+        <PainelGraficos />
+      ) : (
+        <>
+        <AdminStats stats={stats} />
 
-      <div className="fiscal-list">
-        {filteredFiscais.length === 0 ? (
-          <div className="empty-state">
-            <Search size={48} aria-hidden="true" />
-            <p>Nenhum fiscal encontrado</p>
-          </div>
-        ) : (
-          filteredFiscais.map((fiscal) => (
-            <FiscalCard
-              key={fiscal.id}
-              fiscal={fiscal}
-              selected={selectedFiscal?.id === fiscal.id}
-              onSelect={() => setSelectedFiscal(fiscal)}
-              onToggleActive={() => void setFiscalActive(fiscal, !fiscal.ativo)}
-              onOpenChat={() => { setSelectedFiscal(fiscal); setShowChat(true); }}
-              onBan={() => { setSelectedFiscal(fiscal); setShowBanModal(true); }}
-              onUnban={() => void unbanUser(fiscal.id)}
+        <div className="info-message" role="note">
+          Área administrativa: gestão da equipe. As contas são criadas por você aqui — quem entra já
+          está ativo. A distribuição de trabalho está desativada; cada usuário cuida dos próprios registros.
+        </div>
+
+        <div className="admin-filters">
+          <div className="search-box">
+            <Search size={18} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar por nome, email ou bairro..."
+              aria-label="Buscar fiscal por nome, email ou bairro"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
             />
-          ))
-        )}
-      </div>
+          </div>
+          <div className="filter-buttons" role="group" aria-label="Filtrar por situação">
+            {([
+              ['all', 'Todos'],
+              ['online', 'Online'],
+              ['offline', 'Offline'],
+            ] as const).map(([valor, rotulo]) => (
+              <button
+                key={valor}
+                className={statusFilter === valor ? 'active' : ''}
+                aria-pressed={statusFilter === valor}
+                onClick={() => setStatusFilter(valor)}
+              >
+                {valor === 'online' && <CheckCircle size={16} aria-hidden="true" />}
+                {valor === 'offline' && <XCircle size={16} aria-hidden="true" />}
+                {rotulo}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="fiscal-list">
+          {filteredFiscais.length === 0 ? (
+            <div className="empty-state">
+              <Search size={48} aria-hidden="true" />
+              <p>Nenhum fiscal encontrado</p>
+            </div>
+          ) : (
+            filteredFiscais.map((fiscal) => (
+              <FiscalCard
+                key={fiscal.id}
+                fiscal={fiscal}
+                selected={selectedFiscal?.id === fiscal.id}
+                onSelect={() => setSelectedFiscal(fiscal)}
+                onToggleActive={() => void setFiscalActive(fiscal, !fiscal.ativo)}
+                onOpenChat={() => { setSelectedFiscal(fiscal); setShowChat(true); }}
+                onBan={() => { setSelectedFiscal(fiscal); setShowBanModal(true); }}
+                onUnban={() => void unbanUser(fiscal.id)}
+              />
+            ))
+          )}
+        </div>
+        </>
+      )}
 
       {showChat && selectedFiscal && (
         <AdminChatModal
@@ -231,6 +269,13 @@ export function AdminScreen() {
             const sucesso = await banUser(selectedFiscal, motivo, tipo, dias);
             if (sucesso) setShowBanModal(false);
           }}
+        />
+      )}
+
+      {mostrarNovaConta && (
+        <AdminNovaContaModal
+          onClose={() => setMostrarNovaConta(false)}
+          onSalvar={(dados: NovaConta) => criarFiscal(dados)}
         />
       )}
 

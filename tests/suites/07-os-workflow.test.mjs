@@ -50,7 +50,7 @@ export default {
       t.eq(os.ocorrencia_id, propria);
     });
     await t.test('outro fiscal, pendente e anônimo não alteram a OS', async () => {
-      for (const usuario of [IDS.other, IDS.pending]) await t.denies(() => salvar(os, 'notificacao', notificacao, usuario));
+      for (const usuario of [IDS.other, IDS.suspended]) await t.denies(() => salvar(os, 'notificacao', notificacao, usuario));
       await db.as(null, 'anon', async () => {
         await t.denies(() => db.query("SELECT public.salvar_etapa_os($1, 1, 'concluir', '{}'::jsonb)", [os.id]));
       });

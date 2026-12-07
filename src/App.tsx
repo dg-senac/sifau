@@ -38,7 +38,12 @@ const navItems: { id: Screen; label: string; icon: typeof HomeIcon }[] = [
   { id: 'more', label: 'Mais', icon: MenuIcon },
 ];
 
-type AccessState = 'idle' | 'checking' | 'allowed' | 'pending' | 'banned' | 'error';
+// 'pending' saiu junto com o cadastro público: conta criada pelo administrador
+// já nasce ativa, então o único estado negativo possível é 'banned'.
+// 'inactive' cobre o caso da conta desativada fora do fluxo (ex.: suspendida
+// no painel e o RPC de checagem ainda não refletiu) — a mensagem é diferente
+// de banimento porque a saída também é: falar com a administração.
+type AccessState = 'idle' | 'checking' | 'allowed' | 'inactive' | 'banned' | 'error';
 
 function App() {
   const { session, loading, recuperacao, encerrarRecuperacao } = useSession();
@@ -120,7 +125,7 @@ function App() {
           setAccessState('allowed');
         } else {
           lastVerifiedAllowed = false;
-          setAccessState('pending');
+          setAccessState('inactive');
         }
       } catch (error) {
         console.error('Não foi possível verificar o acesso:', error);
@@ -314,16 +319,16 @@ function App() {
   if (!session) return <AuthScreen />;
   if (accessUserId !== session.user.id) return <LoadingScreen message="Verificando sua conta" />;
   if (accessState === 'checking' || accessState === 'idle') return <LoadingScreen message="Verificando permissões" />;
-  if (accessState === 'pending' || accessState === 'banned' || accessState === 'error') {
-    const title = accessState === 'pending'
-      ? 'Acesso aguardando aprovação'
+  if (accessState === 'inactive' || accessState === 'banned' || accessState === 'error') {
+    const title = accessState === 'inactive'
+      ? 'Conta desativada'
       : accessState === 'banned'
-        ? 'Acesso suspenso'
+        ? 'Acesso bloqueado'
         : 'Não foi possível verificar seu acesso';
-    const message = accessState === 'pending'
-      ? 'Seu cadastro foi recebido. Um administrador precisa ativar o perfil antes de você acessar os dados operacionais.'
+    const message = accessState === 'inactive'
+      ? 'Sua conta está desativada no SIFAU. Fale com a administração para reativar o acesso.'
       : accessState === 'banned'
-        ? 'Sua conta está suspensa. Entre em contato com a administração do sistema.'
+        ? 'Sua conta está bloqueada por decisão administrativa. Entre em contato com a administração do sistema.'
         : 'Verifique a conexão e se a atualização de privacidade SQL_EDITOR_ISOLAR_CONTAS.txt foi aplicada. O acesso fica bloqueado até a verificação para não expor dados de outra conta.';
 
     return (
