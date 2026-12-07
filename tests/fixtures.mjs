@@ -1,14 +1,19 @@
 // ============================================================================
 // SIFAU — Cenários compartilhados entre suítes
 // ============================================================================
-// Um cenário base reproduzível: um administrador, um fiscal pendente de
-// aprovação e dois fiscais já aprovados. As suítes partem daqui para não
-// repetirem a mesma montagem.
+// Um cenário base reproduzível: um administrador, um fiscal criado pelo
+// administrador (já ativo), um fiscal suspenso e dois ativos. As suítes partem
+// daqui para não repetirem a mesma montagem.
+//
+// O cadastro público não existe mais: toda conta nasce pelo administrador, já
+// ativa. `IDS.suspended` representa quem foi **desativado** depois — o único
+// caminho que ainda produz `ativo = false`, e o que o painel precisa mostrar
+// como "Suspenso".
 // ============================================================================
 
 export const IDS = {
   admin: '11111111-1111-4111-8111-111111111111',
-  pending: '22222222-2222-4222-8222-222222222222',
+  suspended: '22222222-2222-4222-8222-222222222222',
   active: '33333333-3333-4333-8333-333333333333',
   other: '44444444-4444-4444-8444-444444444444',
   banned: '55555555-5555-4555-8555-555555555555',
@@ -16,7 +21,7 @@ export const IDS = {
 
 export const EMAILS = {
   admin: 'admin@prefeitura.gov.br',
-  pending: 'pendente@prefeitura.gov.br',
+  suspended: 'suspenso@prefeitura.gov.br',
   active: 'ativo@prefeitura.gov.br',
   other: 'outro@prefeitura.gov.br',
   banned: 'banido@prefeitura.gov.br',
@@ -27,7 +32,7 @@ export const EMAILS = {
  *
  * @param {object} db        handle devolvido por createDatabase()
  * @param {object} [options]
- * @param {string[]} [options.approve]  ids de fiscais que devem ser aprovados
+ * @param {string[]} [options.suspend]  ids de fiscais que devem sair suspensos
  *
  * O administrador sai daqui com o perfil fiscal ATIVO, e isso é exigido de
  * `bootstrap_admin()` — não forçado aqui. O defeito B2 era justamente
@@ -36,7 +41,7 @@ export const EMAILS = {
  * dependesse dela. Se essa correção regredir, as suítes falham em massa, em
  * vez de passarem por causa de um contorno no cenário de teste.
  */
-export async function seedScenario(db, { approve = [IDS.active, IDS.other] } = {}) {
+export async function seedScenario(db, { suspend = [IDS.suspended] } = {}) {
   await db.createAuthUser({
     id: IDS.admin,
     email: EMAILS.admin,
@@ -45,9 +50,9 @@ export async function seedScenario(db, { approve = [IDS.active, IDS.other] } = {
   await db.owner(`SELECT public.bootstrap_admin($1, $2)`, [EMAILS.admin, 'Administrador SIFAU']);
 
   await db.createAuthUser({
-    id: IDS.pending,
-    email: EMAILS.pending,
-    meta: { nome: 'Fiscal Pendente', telefone: '8111111111', bairro: 'Boa Viagem' },
+    id: IDS.suspended,
+    email: EMAILS.suspended,
+    meta: { nome: 'Fiscal Suspenso', telefone: '8111111111', bairro: 'Boa Viagem' },
   });
   await db.createAuthUser({
     id: IDS.active,
@@ -60,11 +65,11 @@ export async function seedScenario(db, { approve = [IDS.active, IDS.other] } = {
     meta: { nome: 'Fiscal Outro', telefone: '8133333333', bairro: 'Centro' },
   });
 
-  // A aprovação é feita pelo administrador, passando pelo RPC — e não por
-  // UPDATE direto — para exercitar o caminho real do painel.
-  for (const fiscalId of approve) {
+  // O trigger já deixa todo mundo ativo. A suspensão passa pelo RPC do painel
+  // — e não por UPDATE direto — para exercitar o caminho real de desativação.
+  for (const fiscalId of suspend) {
     await db.as(IDS.admin, 'authenticated', async () => {
-      await db.query(`SELECT public.set_fiscal_active($1, true)`, [fiscalId]);
+      await db.query(`SELECT public.set_fiscal_active($1, false)`, [fiscalId]);
     });
   }
 

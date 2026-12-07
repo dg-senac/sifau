@@ -5,7 +5,7 @@ O painel não tem e-mail/senha embutidos no código. A autorização vem exclusi
 ## Projeto novo
 
 1. Siga as instruções do [`README.md`](README.md) e execute `supabase/SETUP_COMPLETO.sql` uma única vez.
-2. Crie a conta de administrador no app (ou em **Supabase → Authentication → Users**). Use uma senha forte escolhida pelo próprio administrador; não reutilize uma senha de exemplo.
+2. Crie a conta do administrador em **Supabase → Authentication → Users** (o app não tem mais tela de cadastro). Use uma senha forte escolhida pelo próprio administrador; não reutilize uma senha de exemplo.
 3. No **SQL Editor** do Supabase, execute com o e-mail exato da conta criada:
 
 ```sql
@@ -16,10 +16,13 @@ A função procura o usuário existente em `auth.users` e cria/atualiza seu regi
 
 > Troque o e-mail de exemplo pelo endereço institucional real. Não compartilhe a chave `service_role` nem a senha de banco.
 
-## Aprovar e administrar fiscais
+## Criar contas e administrar fiscais
 
-- Cadastros novos permanecem inativos até um administrador aprová-los no painel.
-- O painel permite ativar/desativar usuários, aplicar/remover banimentos, enviar mensagens, consultar localizações operacionais e fazer triagem/atribuição manual de ocorrências sem responsável a fiscais ativos.
+- **Não existe cadastro público.** A conta de cada fiscal é criada pelo administrador em **Painel → Nova conta**: nome, e-mail, senha inicial (mínimo de 12 caracteres), telefone, bairro e especialidade. A função `admin_create_fiscal()` grava em `auth.users` e em `public.fiscais` na mesma transação, já com `ativo = true` — a pessoa entra direto, sem etapa de aprovação.
+- Entregue a senha inicial à pessoa por um canal seguro e peça que ela a troque em **Perfil**. O banco guarda apenas o hash (bcrypt), então nem o administrador consegue reler a senha depois.
+- `ativo = false` agora significa **suspensão**: o painel mostra "Suspenso" e o botão devolve o acesso. O próprio fiscal não consegue se reativar (o `GRANT` de `UPDATE` em `public.fiscais` cobre apenas nome, telefone, bairro, especialidade e preferências de notificação).
+- A aba **Gráficos** mostra evolução mensal (ocorrências, vistorias, autos e ordens de serviço), o confronto entre registros e conclusões, e o desempenho por fiscal no mês, incluindo quem não registrou nada no período.
+- O painel permite suspender/reativar usuários, aplicar/remover banimentos, enviar mensagens, consultar localizações operacionais e fazer triagem/atribuição manual de ocorrências sem responsável a fiscais ativos.
 - A localização é enviada enquanto o app está aberto e o fiscal está ativo. Informe essa coleta aos usuários e limite o acesso administrativo conforme a política municipal.
 - Banir ou desativar bloqueia novas operações protegidas por RLS; dados de fiscalização e trilha de auditoria são preservados.
 

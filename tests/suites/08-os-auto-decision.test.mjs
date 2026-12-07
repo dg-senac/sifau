@@ -23,7 +23,7 @@ export default {
     });
     await t.test('fiscal alheio ou inativo não decide pela OS', async () => {
       await t.denies(() => decidir(false, 'Sem infração constatada.', IDS.other));
-      await t.denies(() => decidir(false, 'Sem infração constatada.', IDS.pending));
+      await t.denies(() => decidir(false, 'Sem infração constatada.', IDS.suspended));
     });
     await t.test('não emitir persiste no histórico sem concluir a OS ou criar auto', async () => {
       os = await decidir(false, 'Sem infração constatada no local.');

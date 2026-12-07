@@ -79,8 +79,8 @@ export default {
     });
     await t.test('aprovação continua necessária para ler registros e arquivos', async () => {
       for (const tabela of ['ocorrencias', 'ordens_servico', 'vistorias', 'documentos', 'auditoria', 'anexos'])
-        t.eq((await as(IDS.pending, `SELECT id FROM public.${tabela}`)).rows.length, 0);
-      t.eq((await as(IDS.pending, 'SELECT name FROM storage.objects')).rows.length, 0);
+        t.eq((await as(IDS.suspended, `SELECT id FROM public.${tabela}`)).rows.length, 0);
+      t.eq((await as(IDS.suspended, 'SELECT name FROM storage.objects')).rows.length, 0);
     });
     await t.test('atribuição fica desativada no servidor, e OS não permite informar fiscal designado', async () => {
       for (const ator of pessoas) {
@@ -125,7 +125,16 @@ export default {
     await t.test('upgrade real do schema anterior preserva dados e fecha a leitura compartilhada', async () => {
       const legado = await createDatabase({ source: 'migrations', lastMigration: '20261022000000_os_auto_decision.sql' });
       try {
-        await seedScenario(legado);
+        // O schema anterior (anterior a esta entrega) ainda cria contas pendentes
+        // e depende de atribuição — então a ativação por RPC é feita aqui, como
+        // um administrador daquela versão faria. O que o teste verifica é que os
+        // dados sobrevivem ao upgrade, não o fluxo de cadastro antigo.
+        await seedScenario(legado, { suspend: [] });
+        // Naquele schema, o cadastro ainda nascia pendente: ativar pelo RPC é o
+        // que um administrador da versão anterior faria antes de atribuir.
+        for (const alvo of [IDS.active, IDS.other]) {
+          await legado.as(IDS.admin,'authenticated',()=>legado.query('SELECT public.set_fiscal_active($1,true)',[alvo]));
+        }
         await legado.owner("UPDATE auth.users SET encrypted_password='hash-ficticio-nao-alterar' WHERE id=$1",[IDS.admin]);
         const id = await createOccurrence(legado, IDS.admin);
         await legado.as(IDS.admin,'authenticated',()=>legado.query('SELECT public.assign_occurrence($1,$2)',[id,IDS.other]));

@@ -1,6 +1,6 @@
 import {
-  Activity, Ban, BarChart3, CheckCircle, Clock, MapPin, MessageSquare,
-  UserCheck, Users, UserX, XCircle,
+  Activity, Ban, BarChart3, CalendarPlus, CheckCircle, Clock, History, MapPin,
+  MessageSquare, UserCheck, Users, UserX, XCircle,
 } from 'lucide-react';
 import type { FiscalWithStatus } from './useAdminData';
 
@@ -61,7 +61,7 @@ export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenC
         <div className="fiscal-header">
           <h3>{fiscal.nome}</h3>
           <span className={`status-badge ${fiscal.ativo ? 'online' : 'offline'}`}>
-            {fiscal.ativo ? 'Ativo' : 'Aguardando aprovação'}
+            {fiscal.ativo ? 'Ativo' : 'Suspenso'}
           </span>
           {fiscal.is_banned && <Ban size={16} className="ban-icon" />}
         </div>
@@ -73,6 +73,18 @@ export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenC
         <div className="fiscal-stats">
           <span><Activity size={14} /> {fiscal.occurrence_count} ocorrências</span>
           <span><CheckCircle size={14} /> {fiscal.resolved_count} resolvidas</span>
+        </div>
+        <div className="fiscal-datas">
+          <span title="Data em que a conta foi criada no sistema">
+            <CalendarPlus size={13} aria-hidden="true" />
+            criado em {fiscal.created_at ? new Date(fiscal.created_at).toLocaleDateString('pt-BR') : '—'}
+          </span>
+          <span title="Último registro feito pelo fiscal em qualquer módulo">
+            <History size={13} aria-hidden="true" />
+            {fiscal.ultimo_registro
+              ? `último registro em ${new Date(fiscal.ultimo_registro).toLocaleDateString('pt-BR')}`
+              : 'nenhum registro ainda'}
+          </span>
         </div>
       </div>
       <div className="fiscal-status">
@@ -95,8 +107,8 @@ export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenC
         <button
           onClick={(event) => { event.stopPropagation(); void onToggleActive(); }}
           className={`action-button ${fiscal.ativo ? 'ban' : 'unban'}`}
-          title={fiscal.ativo ? 'Desativar acesso' : 'Aprovar e ativar fiscal'}
-          aria-label={fiscal.ativo ? `Desativar acesso de ${fiscal.nome}` : `Aprovar e ativar ${fiscal.nome}`}
+          title={fiscal.ativo ? 'Suspender acesso' : 'Reativar acesso'}
+          aria-label={fiscal.ativo ? `Suspender acesso de ${fiscal.nome}` : `Reativar acesso de ${fiscal.nome}`}
         >
           {fiscal.ativo ? <UserX size={18} /> : <UserCheck size={18} />}
         </button>

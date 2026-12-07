@@ -170,7 +170,7 @@ export default {
 
     await t.test('fiscal recém-cadastrado, nunca aprovado, não enxerga anexo nenhum', async () => {
       // É a mesma classe do defeito B1: um perfil inativo não pode levar nada.
-      await db.as(IDS.pending, 'authenticated', async () => {
+      await db.as(IDS.suspended, 'authenticated', async () => {
         await t.deniedOrEmpty(() => db.query(`SELECT count(*) AS n FROM public.anexos`), 'anexos');
       });
     });

@@ -1,9 +1,9 @@
 // ============================================================================
 // Suíte 1 — Controle de acesso e RLS
 // ============================================================================
-// Verifica as propriedades de segurança que o app assume: cadastro nasce
-// pendente, usuário não aprovado não enxerga dado operacional, anônimo não
-// acessa nada, e não existe porta lateral de autoaprovação.
+// Verifica as propriedades de segurança que o app assume: conta criada pelo
+// administrador nasce ativa, conta suspensa não enxerga dado operacional,
+// anônimo não acessa nada, e não existe porta lateral de autoativação.
 // ============================================================================
 
 import { IDS, seedScenario, createOccurrence, SAMPLE_STORAGE_PATH } from '../fixtures.mjs';
@@ -19,68 +19,80 @@ export default {
     // testes de leitura tenham dado concreto e não passem por vacuidade.
     const occurrenceId = await createOccurrence(db, IDS.active);
 
-    await t.test('cadastro cria o perfil fiscal já inativo (pendente de aprovação)', async () => {
-      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.pending]);
-      t.eq(rows.length, 1, 'perfil fiscal criado pelo trigger');
-      t.eq(rows[0].ativo, false, 'ativo');
+    await t.test('o trigger cria o perfil fiscal já ativo, sem etapa de aprovação', async () => {
+      for (const id of [IDS.active, IDS.other, IDS.suspended]) {
+        const { rows } = await db.owner(`SELECT ativo, nome FROM public.fiscais WHERE id = $1`, [id]);
+        t.eq(rows.length, 1, `perfil fiscal criado pelo trigger (${id.slice(0, 4)})`);
+        t.ok(rows[0].nome.length > 0, 'nome preenchido a partir dos metadados');
+      }
+      // O cenário suspende este de propósito: é o caso de "conta desativada".
+      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.suspended]);
+      t.eq(rows[0].ativo, false, 'suspensão aplicada pelo RPC do painel');
+
+      // E o cadastro deixa rastro: sem aprovação, o log é o que prova a origem.
+      const { rows: logs } = await db.owner(
+        `SELECT action FROM public.admin_logs WHERE target_id = $1`, [IDS.active]);
+      t.ok(logs.some((linha) => linha.action === 'CADASTRO_ATIVADO'), 'log de cadastro ativado');
     });
 
-    await t.test('fiscal pendente não lê ocorrências', async () => {
-      const visible = await db.as(IDS.pending, 'authenticated', async () =>
+    await t.test('fiscal suspenso não lê ocorrências', async () => {
+      const visible = await db.as(IDS.suspended, 'authenticated', async () =>
         Number((await db.query(`SELECT count(*) AS n FROM public.ocorrencias`)).rows[0].n));
-      t.count(visible, 0, 'ocorrências visíveis ao pendente');
+      t.count(visible, 0, 'ocorrências visíveis ao suspenso');
     });
 
-    await t.test('fiscal pendente não lê os dados dos colegas', async () => {
-      const visible = await db.as(IDS.pending, 'authenticated', async () =>
+    await t.test('fiscal suspenso não lê os dados dos colegas', async () => {
+      const visible = await db.as(IDS.suspended, 'authenticated', async () =>
         Number((await db.query(`SELECT count(*) AS n FROM public.fiscais`)).rows[0].n));
-      t.count(visible, 1, 'fiscais visíveis ao pendente (apenas o próprio)');
+      t.count(visible, 1, 'fiscais visíveis ao suspenso (apenas o próprio)');
     });
 
-    await t.test('fiscal pendente não lê a trilha de auditoria', async () => {
+    await t.test('fiscal suspenso não lê a trilha de auditoria', async () => {
       // Defeito B1 (corrigido): a política legada `fiscal_select_auditoria`
       // usava `USING (true)` e, por ser permissiva, anulava a política
       // restritiva — a trilha ficava legível para qualquer conta autenticada.
-      const visible = await db.as(IDS.pending, 'authenticated', async () =>
+      const visible = await db.as(IDS.suspended, 'authenticated', async () =>
         Number((await db.query(`SELECT count(*) AS n FROM public.auditoria`)).rows[0].n));
-      t.count(visible, 0, 'registros de auditoria visíveis ao pendente');
+      t.count(visible, 0, 'registros de auditoria visíveis ao suspenso');
     });
 
-    await t.test('fiscal pendente não insere registro na auditoria', async () => {
-      await db.as(IDS.pending, 'authenticated', async () => {
+    await t.test('fiscal suspenso não insere registro na auditoria', async () => {
+      await db.as(IDS.suspended, 'authenticated', async () => {
         await t.denies(
           () => db.query(
             `INSERT INTO public.auditoria (ocorrencia_id, status_novo, fiscal_id)
              VALUES ($1, 'Resolvida', $2)`,
-            [occurrenceId, IDS.pending],
+            [occurrenceId, IDS.suspended],
           ),
-          'inserção de auditoria por usuário pendente',
+          'inserção de auditoria por usuário suspenso',
         );
       });
     });
 
-    await t.test('fiscal pendente não consegue se autoaprovar', async () => {
-      await db.as(IDS.pending, 'authenticated', async () => {
+    await t.test('fiscal suspenso não consegue reativar a própria conta', async () => {
+      // Antes do `GRANT` por coluna, `fiscais_update_self` deixava o próprio
+      // usuário gravar `ativo = true` — a suspensão do painel era decorativa.
+      await db.as(IDS.suspended, 'authenticated', async () => {
         await t.denies(
-          () => db.query(`UPDATE public.fiscais SET ativo = true WHERE id = $1`, [IDS.pending]),
-          'autoaprovação via UPDATE direto',
+          () => db.query(`UPDATE public.fiscais SET ativo = true WHERE id = $1`, [IDS.suspended]),
+          'autoativação via UPDATE direto',
         );
       });
-      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.pending]);
-      t.eq(rows[0].ativo, false, 'perfil continua inativo após a tentativa');
+      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.suspended]);
+      t.eq(rows[0].ativo, false, 'perfil continua suspenso após a tentativa');
     });
 
-    await t.test('fiscal aprovado lê as ocorrências e o próprio perfil', async () => {
+    await t.test('fiscal ativo lê as ocorrências e o próprio perfil', async () => {
       await db.as(IDS.active, 'authenticated', async () => {
         const occurrences = await db.query(`SELECT count(*) AS n FROM public.ocorrencias`);
-        t.count(Number(occurrences.rows[0].n), 1, 'ocorrências visíveis ao aprovado');
+        t.count(Number(occurrences.rows[0].n), 1, 'ocorrências visíveis ao ativo');
 
         const self = await db.query(`SELECT count(*) AS n FROM public.fiscais`);
-        t.count(Number(self.rows[0].n), 1, 'fiscais visíveis ao aprovado (apenas o próprio)');
+        t.count(Number(self.rows[0].n), 1, 'fiscais visíveis ao ativo (apenas o próprio)');
       });
     });
 
-    await t.test('fiscal aprovado não altera o próprio nível de acesso', async () => {
+    await t.test('fiscal ativo não altera o próprio nível de acesso', async () => {
       await db.as(IDS.active, 'authenticated', async () => {
         await t.denies(
           () => db.query(`UPDATE public.fiscais SET ativo = false, bairro = 'Outro' WHERE id = $1`, [IDS.active]),
@@ -102,7 +114,7 @@ export default {
     await t.test('anônimo não executa RPC administrativa', async () => {
       await db.as(null, 'anon', async () => {
         await t.denies(
-          () => db.query(`SELECT public.set_fiscal_active($1, true)`, [IDS.pending]),
+          () => db.query(`SELECT public.set_fiscal_active($1, true)`, [IDS.suspended]),
           'set_fiscal_active como anônimo',
         );
         await t.denies(
@@ -175,7 +187,7 @@ export default {
       });
     });
 
-    await t.test('ocorrência com foto anexada continua restrita ao pendente', async () => {
+    await t.test('ocorrência com foto anexada continua restrita ao suspenso', async () => {
       const comFoto = await createOccurrence(db, IDS.active, { fotos: [SAMPLE_STORAGE_PATH] });
       t.ok(comFoto, 'ocorrência com foto gravada');
 
@@ -183,9 +195,9 @@ export default {
         `SELECT cardinality(fotos) AS n FROM public.ocorrencias WHERE id = $1`, [comFoto]);
       t.count(anexadas.rows[0].n, 1, 'fotos gravadas na ocorrência');
 
-      const visible = await db.as(IDS.pending, 'authenticated', async () =>
+      const visible = await db.as(IDS.suspended, 'authenticated', async () =>
         Number((await db.query(`SELECT count(*) AS n FROM public.ocorrencias`)).rows[0].n));
-      t.count(visible, 0, 'ocorrências visíveis ao pendente (incluindo a que tem foto)');
+      t.count(visible, 0, 'ocorrências visíveis ao suspenso (incluindo a que tem foto)');
     });
   },
 };

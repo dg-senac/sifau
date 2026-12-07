@@ -172,3 +172,134 @@
 .update-banner .ghost-button { background: var(--superficie); color: var(--azul-profundo); flex-shrink: 0; }
 .update-banner .icon-button { color: var(--texto-sobre-azul); flex-shrink: 0; }
 
+
+/* ==========================================================================
+   Painel — abas, gráficos e criação de conta
+   --------------------------------------------------------------------------
+   Os gráficos são SVG esticado (`preserveAspectRatio="none"`) com o texto em
+   HTML por cima: o desenho acompanha a largura do cartão e os rótulos não
+   deformam. Todas as cores vêm das variáveis de `base.css`, então o painel
+   acompanha o tema claro/escuro sem CSS duplicado.
+   ========================================================================== */
+
+:root {
+  --cor-ocorrencias: var(--azul);
+  --cor-vistorias: var(--verde);
+  --cor-autos: var(--vermelho);
+  --cor-os: var(--amarelo);
+}
+
+.admin-tabs { display: flex; gap: 6px; padding: 5px; margin: 16px 0 18px; background: var(--rebaixado); border-radius: 13px; }
+.admin-tabs button { flex: 1; min-height: var(--alvo); display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 10px; background: none; color: var(--texto-tenue); font-size: 12.5px; font-weight: 700; }
+.admin-tabs button.active { background: var(--superficie); color: var(--azul); box-shadow: 0 2px 8px rgba(15, 40, 80, .10); }
+
+.admin-graficos { display: grid; gap: 14px; }
+.admin-graficos-carregando, .admin-graficos-vazio { display: flex; align-items: center; gap: 12px; padding: 22px; border: 1px solid var(--borda); border-radius: 15px; background: var(--superficie); color: var(--texto-suave); }
+.admin-graficos-vazio { align-items: flex-start; color: var(--vermelho); }
+.admin-graficos-vazio p { margin: 4px 0 10px; }
+.admin-graficos-vazio .ghost-button { display: inline-flex; align-items: center; gap: 6px; }
+
+.graficos-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.periodo, .graficos-mes-filtro { display: inline-flex; gap: 4px; padding: 4px; background: var(--rebaixado); border-radius: 11px; }
+.periodo button, .graficos-mes-filtro button { min-height: 34px; padding: 0 11px; border-radius: 8px; background: none; color: var(--texto-tenue); font-size: 11.5px; font-weight: 700; }
+.periodo button.active, .graficos-mes-filtro button.active { background: var(--superficie); color: var(--azul); box-shadow: 0 1px 5px rgba(15, 40, 80, .12); }
+.modulos { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie); color: var(--texto-tenue); font-size: 11.5px; font-weight: 600; }
+.chip.active { color: var(--texto-forte); border-color: var(--borda-media); background: var(--fundo); }
+.chip .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--cor-azul); opacity: .35; }
+.chip.active .ponto { opacity: 1; }
+.chip.modulo-ocorrencias .ponto { background: var(--cor-ocorrencias); }
+.chip.modulo-vistorias .ponto { background: var(--cor-vistorias); }
+.chip.modulo-autos .ponto { background: var(--cor-autos); }
+.chip.modulo-os .ponto { background: var(--cor-os); }
+
+.graficos-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 9px; }
+.graficos-resumo article { position: relative; padding: 12px 13px; border: 1px solid var(--borda); border-radius: 13px; background: var(--superficie); display: flex; flex-direction: column; gap: 2px; }
+.graficos-resumo .rotulo { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; font-weight: 700; color: var(--texto-tenue); }
+.graficos-resumo strong { font-family: var(--fonte-titulo); font-size: 23px; line-height: 1.1; color: var(--texto-forte); letter-spacing: -.03em; }
+.graficos-resumo .detalhe { font-size: 11px; color: var(--texto-tenue); }
+.graficos-resumo-faixa { grid-column: 1 / -1; width: 100%; height: 6px; }
+.graficos-resumo-rodape { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11px; color: var(--texto-tenue); }
+
+.admin-chart { margin: 0; padding: 16px; border: 1px solid var(--borda); border-radius: 16px; background: var(--superficie); display: grid; gap: 12px; }
+.admin-chart-cabecalho { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.admin-chart h3 { margin: 0; font-family: var(--fonte-titulo); font-size: 15px; letter-spacing: -.02em; color: var(--texto-forte); }
+.admin-chart-cabecalho p { margin: 3px 0 0; }
+.variacao { display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 9px; border-radius: 9px; font-size: 12px; font-weight: 800; }
+.variacao small { font-weight: 500; font-size: 10px; }
+.variacao.sobe { background: var(--vermelho-fundo); color: var(--vermelho); }
+.variacao.desce { background: var(--verde-fundo); color: var(--verde-texto); }
+.variacao.estavel { background: var(--rebaixado); color: var(--texto-suave); }
+
+.admin-chart-corpo { display: flex; gap: 8px; }
+.admin-chart-eixo { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; width: 30px; height: 168px; font-size: 10px; color: var(--texto-tenue); font-variant-numeric: tabular-nums; }
+.admin-chart-svg { flex: 1; height: 168px; min-width: 0; overflow: visible; }
+.admin-chart-svg .grade { stroke: var(--divisoria); stroke-width: 1; stroke-dasharray: 3 4; }
+.admin-chart-svg .area-resolvida { fill: var(--azul-fundo); stroke: none; }
+.admin-chart-svg .linha-registrada { fill: none; stroke: var(--azul); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.admin-chart-meses { display: flex; justify-content: space-between; margin: 0; padding: 0 0 0 38px; list-style: none; font-size: 10px; color: var(--texto-tenue); }
+.admin-chart-meses li { flex: 1; text-align: center; white-space: nowrap; }
+.admin-chart-meses li.atual { color: var(--texto-forte); font-weight: 700; }
+.admin-chart-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--divisoria); list-style: none; font-size: 11px; color: var(--texto-suave); }
+.admin-chart-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.admin-chart-legenda .ponto { width: 9px; height: 9px; border-radius: 3px; }
+.admin-chart-legenda strong { margin-left: 2px; color: var(--texto-forte); font-variant-numeric: tabular-nums; }
+.admin-chart-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.admin-chart-resumo div { padding: 8px 10px; border-radius: 10px; background: var(--fundo); }
+.admin-chart-resumo dt { font-size: 10px; color: var(--texto-tenue); }
+.admin-chart-resumo dd { margin: 2px 0 0; font-family: var(--fonte-titulo); font-size: 17px; color: var(--texto-forte); }
+
+.ranking-fiscais { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ranking-fiscal { display: grid; gap: 6px; padding: 11px 12px; border: 1px solid var(--divisoria); border-radius: 12px; }
+.ranking-topo { display: flex; align-items: center; gap: 8px; }
+.ranking-posicao { width: 20px; height: 20px; flex-shrink: 0; display: grid; place-items: center; border-radius: 7px; background: var(--azul-fundo); color: var(--azul); font-size: 11px; font-weight: 800; }
+.ranking-topo strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--texto-forte); }
+.ranking-total { font-size: 11px; color: var(--texto-tenue); font-variant-numeric: tabular-nums; }
+.ranking-barra { height: 12px; border-radius: 6px; background: var(--rebaixado); overflow: hidden; }
+.ranking-barra-total { height: 100%; display: flex; border-radius: 6px; overflow: hidden; min-width: 3px; transition: width .35s ease; }
+.ranking-barra .faixa { height: 100%; }
+.ranking-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--texto-tenue); }
+.ranking-numeros b { color: var(--texto-forte); font-variant-numeric: tabular-nums; }
+.minisserie { display: flex; align-items: center; gap: 10px; }
+.minisserie svg { width: 92px; height: 24px; flex-shrink: 0; }
+.minisserie-legenda { font-size: 10px; color: var(--texto-tenue); }
+.aviso-sem-registro { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--amarelo-fundo); color: var(--amarelo-texto); font-size: 11.5px; line-height: 1.5; }
+
+/* Criação de conta pelo administrador ------------------------------------- */
+.admin-nova-conta { width: min(500px, calc(100vw - 28px)); max-height: calc(100vh - 40px); overflow: auto; }
+.nova-conta-header { align-items: flex-start; }
+.nova-conta-header > button { margin-left: auto; }
+.nova-conta-header h2 { font-size: 17px; }
+.admin-nova-conta-form { display: grid; gap: 6px; }
+.admin-nova-conta-form label { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--texto-forte); }
+.admin-nova-conta-form input { min-height: 42px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 9px; background: var(--superficie); color: var(--texto-forte); font-size: 13px; }
+.admin-nova-conta-form input:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.campo-com-botao { display: flex; gap: 6px; }
+.campo-com-botao input { flex: 1; min-width: 0; }
+.campo-com-botao .icon-button { width: 42px; height: 42px; flex-shrink: 0; border: 1px solid var(--borda); border-radius: 9px; display: grid; place-items: center; background: var(--fundo); color: var(--texto-suave); }
+.requisitos-senha { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 10.5px; color: var(--texto-tenue); }
+.requisitos-senha li { display: inline-flex; align-items: center; gap: 4px; }
+.requisitos-senha li svg { opacity: .35; }
+.requisitos-senha li.ok { color: var(--verde-texto); }
+.requisitos-senha li.ok svg { opacity: 1; }
+.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duas-colunas > div { display: grid; gap: 6px; }
+.aviso-privacidade { display: flex; align-items: flex-start; gap: 7px; margin: 12px 0 0; padding: 10px; border-radius: 9px; background: var(--azul-fundo); color: var(--texto-suave); font-size: 11px; line-height: 1.5; }
+.admin-nova-conta .ban-actions { margin-top: 16px; }
+.admin-nova-conta .ban-actions .primary-button { flex: 1; }
+
+.fiscal-datas { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 4px; font-size: 10.5px; color: var(--texto-tenue); }
+.fiscal-datas span { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (max-width: 560px) {
+  .admin-chart-eixo { width: 24px; }
+  .admin-chart-meses { padding-left: 32px; font-size: 9px; }
+  .admin-chart-resumo { grid-template-columns: 1fr 1fr; }
+  .duas-colunas { grid-template-columns: 1fr; }
+  .graficos-controles { flex-direction: column; align-items: stretch; }
+  .periodo { justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ranking-barra-total { transition: none; }
+}

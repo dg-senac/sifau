@@ -63,7 +63,7 @@ export function PrivacyScreen() {
           </li>
           <li>
             <strong>Trilha de auditoria:</strong> registro de alterações de
-            status, exportações, aprovações de conta e ações administrativas,
+            status, exportações, criação de contas e ações administrativas,
             para prestação de contas.
           </li>
           <li>
