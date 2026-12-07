@@ -194,14 +194,15 @@
 .admin-tabs button { flex: 1; min-height: var(--alvo); display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 10px; background: none; color: var(--texto-tenue); font-size: 12.5px; font-weight: 700; }
 .admin-tabs button.active { background: var(--superficie); color: var(--azul); box-shadow: 0 2px 8px rgba(15, 40, 80, .10); }
 
-.admin-graficos { display: grid; gap: 14px; }
+.admin-graficos { display: grid; gap: 14px; overflow-x: hidden; }
 .admin-graficos-carregando, .admin-graficos-vazio { display: flex; align-items: center; gap: 12px; padding: 22px; border: 1px solid var(--borda); border-radius: 15px; background: var(--superficie); color: var(--texto-suave); }
 .admin-graficos-vazio { align-items: flex-start; color: var(--vermelho); }
 .admin-graficos-vazio p { margin: 4px 0 10px; }
 .admin-graficos-vazio .ghost-button { display: inline-flex; align-items: center; gap: 6px; }
 
 .graficos-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-.periodo, .graficos-mes-filtro { display: inline-flex; gap: 4px; padding: 4px; background: var(--rebaixado); border-radius: 11px; }
+.periodo { display: inline-flex; gap: 4px; padding: 4px; background: var(--rebaixado); border-radius: 11px; }
+.graficos-mes-filtro { display: inline-flex; gap: 4px; padding: 4px; background: var(--rebaixado); border-radius: 11px; flex-wrap: wrap; }
 .periodo button, .graficos-mes-filtro button { min-height: 34px; padding: 0 11px; border-radius: 8px; background: none; color: var(--texto-tenue); font-size: 11.5px; font-weight: 700; }
 .periodo button.active, .graficos-mes-filtro button.active { background: var(--superficie); color: var(--azul); box-shadow: 0 1px 5px rgba(15, 40, 80, .12); }
 .modulos { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -239,7 +240,7 @@
 .admin-chart-svg .area-resolvida { fill: var(--azul-fundo); stroke: none; }
 .admin-chart-svg .linha-registrada { fill: none; stroke: var(--azul); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .admin-chart-meses { display: flex; justify-content: space-between; margin: 0; padding: 0 0 0 38px; list-style: none; font-size: 10px; color: var(--texto-tenue); }
-.admin-chart-meses li { flex: 1; text-align: center; white-space: nowrap; }
+.admin-chart-meses li { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-chart-meses li.atual { color: var(--texto-forte); font-weight: 700; }
 .admin-chart-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--divisoria); list-style: none; font-size: 11px; color: var(--texto-suave); }
 .admin-chart-legenda li { display: inline-flex; align-items: center; gap: 6px; }
