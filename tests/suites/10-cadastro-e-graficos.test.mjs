@@ -1,12 +1,16 @@
 // ============================================================================
-// Suíte 10 — Cadastro pelo administrador e séries mensais
+// Suíte 10 — Convite, primeiro acesso e séries mensais
 // ============================================================================
-// Cobre o que a mudança de fluxo introduziu:
-//   1. só administrador cria conta, e a conta nasce ativa (`admin_create_fiscal`);
-//   2. a senha não fica legível e o e-mail duplicado é recusado;
-//   3. ninguém consegue se autoativar por UPDATE direto;
-//   4. `get_dashboard_monthly()` devolve série por mês, ranking por fiscal e a
-//      lista de quem não registrou nada — respeitando a RLS (SECURITY INVOKER).
+// Cobre o fluxo de entrada por convite e os gráficos:
+//   1. só administrador abre convite (`admin_criar_convite`), com validade
+//      entre 1 e 30 dias e um convite vivo por e-mail;
+//   2. a pessoa resgata o convite (`resgatar_convite`, aberta a `anon`) e
+//      escolhe a própria senha — a conta já nasce ativa e o convite é consumido;
+//   3. convite inexistente, expirado, revogado ou já usado não abre porta;
+//   4. ninguém consegue se autoativar por UPDATE direto nem abrir convite por
+//      conta própria;
+//   5. `get_dashboard_monthly()` devolve série por mês, ranking por fiscal e a
+//      lista de quem não registrou nada — respeitando a RLS.
 // ============================================================================
 
 import { IDS, createOccurrence, seedScenario } from '../fixtures.mjs';
@@ -17,6 +21,12 @@ const NOVA_CONTA = {
   senha: 'senha-de-teste-2026',
 };
 
+const OUTRA_CONTA = {
+  email: 'segunda.fiscal@prefeitura.gov.br',
+  nome: 'Segunda Fiscal',
+  senha: 'outra-senha-forte-2026',
+};
+
 export default {
   name: 'cadastro pelo admin e séries mensais',
 
@@ -24,77 +34,162 @@ export default {
     const db = t.db;
     await seedScenario(db);
 
-    const criar = (dados = {}) => db.as(IDS.admin, 'authenticated', () =>
+    /** Abre um convite como administrador. */
+    const convidar = (dados = {}) => db.as(IDS.admin, 'authenticated', () =>
       db.query(
-        `SELECT public.admin_create_fiscal($1, $2, $3, $4, $5, $6) AS id`,
+        `SELECT public.admin_criar_convite($1, $2, $3) AS id`,
         [
           dados.email ?? NOVA_CONTA.email,
           dados.nome ?? NOVA_CONTA.nome,
-          dados.senha ?? NOVA_CONTA.senha,
-          dados.telefone ?? '81999990000',
-          dados.bairro ?? 'Recife Antigo',
-          dados.especialidade ?? 'Posturas',
+          dados.dias ?? 7,
         ],
       ));
 
-    await t.test('administrador cria conta que já entra ativa', async () => {
-      const { rows } = await criar();
+    /** Primeiro acesso: consome o convite e cria a conta com a senha escolhida. */
+    const resgatar = (dados = {}, como = 'anon') =>
+      db.as(null, como, () =>
+        db.query(
+          `SELECT public.resgatar_convite($1, $2, $3, $4, $5) AS id`,
+          [
+            dados.email ?? NOVA_CONTA.email,
+            dados.senha ?? NOVA_CONTA.senha,
+            dados.telefone ?? '81999990000',
+            dados.bairro ?? 'Recife Antigo',
+            dados.especialidade ?? 'Posturas',
+          ],
+        ));
+
+    await t.test('o convite abre a porta e a pessoa cria a própria senha', async () => {
+      await convidar();
+      const { rows: convite } = await db.owner(
+        `SELECT email, nome, resgatado_em, expira_em > now() AS valido
+           FROM public.convites WHERE email = $1`, [NOVA_CONTA.email]);
+      t.eq(convite.length, 1, 'convite registrado');
+      t.eq(convite[0].nome, NOVA_CONTA.nome, 'nome combinado com a administração');
+      t.eq(convite[0].resgatado_em, null, 'ainda não usado');
+      t.eq(convite[0].valido, true, 'dentro da validade');
+
+      const { rows } = await resgatar();
       const id = rows[0].id;
+
       const { rows: perfil } = await db.owner(
-        `SELECT nome, email, ativo, bairro FROM public.fiscais WHERE id = $1`, [id]);
-      t.eq(perfil.length, 1, 'perfil fiscal criado junto com a conta');
-      t.eq(perfil[0].ativo, true, 'conta nasce ativa — sem fila de aprovação');
-      t.eq(perfil[0].email, NOVA_CONTA.email, 'e-mail normalizado no perfil');
-      t.eq(perfil[0].nome, NOVA_CONTA.nome, 'nome vindo do formulário');
+        `SELECT nome, email, ativo, situacao, bairro FROM public.fiscais WHERE id = $1`, [id]);
+      t.eq(perfil.length, 1, 'perfil fiscal criado no resgate');
+      t.eq(perfil[0].ativo, true, 'quem tem convite entra ativo — a autorização já aconteceu');
+      t.eq(perfil[0].situacao, 'ativo', 'situação coerente com o convite');
+      t.eq(perfil[0].email, NOVA_CONTA.email, 'e-mail do convite, normalizado');
+      t.eq(perfil[0].bairro, 'Recife Antigo', 'bairro informado no primeiro acesso');
 
       const { rows: usuario } = await db.owner(
         `SELECT email_confirmed_at IS NOT NULL AS confirmado, encrypted_password
            FROM auth.users WHERE id = $1`, [id]);
       t.eq(usuario[0].confirmado, true, 'e-mail já confirmado (não depende de link)');
       t.ok(!usuario[0].encrypted_password.includes(NOVA_CONTA.senha), 'senha não fica em texto claro');
+      t.ok(usuario[0].encrypted_password.startsWith('$2'), 'senha gravada em bcrypt');
+
+      const { rows: consumido } = await db.owner(
+        `SELECT resgatado_em IS NOT NULL AS usado FROM public.convites WHERE email = $1`,
+        [NOVA_CONTA.email]);
+      t.eq(consumido[0].usado, true, 'convite é de uso único e ficou marcado');
     });
 
-    await t.test('o cadastro feito pelo administrador entra em admin_logs', async () => {
-      const { rows } = await db.owner(
+    await t.test('o convite e o resgate entram em admin_logs', async () => {
+      const { rows: criacao } = await db.owner(
         `SELECT admin_id, action, target_type FROM public.admin_logs
-          WHERE action = 'CREATE_FISCAL' ORDER BY created_at DESC LIMIT 1`);
-      t.ok(rows.length === 1, 'ação registrada');
-      t.eq(rows[0].admin_id, IDS.admin, 'autoria do administrador preservada');
-      t.eq(rows[0].target_type, 'fiscal', 'alvo do log');
+          WHERE action = 'CREATE_INVITE' ORDER BY created_at DESC LIMIT 1`);
+      t.eq(criacao.length, 1, 'abertura do convite registrada');
+      t.eq(criacao[0].admin_id, IDS.admin, 'autoria do administrador preservada');
+      t.eq(criacao[0].target_type, 'convite', 'alvo do log é o convite');
+
+      const { rows: resgate } = await db.owner(
+        `SELECT action FROM public.admin_logs WHERE action = 'REDEEM_INVITE'`);
+      t.ok(resgate.length >= 1, 'primeiro acesso registrado');
     });
 
-    await t.test('senha curta e e-mail duplicado são recusados', async () => {
+    await t.test('convite sem validade, já usado ou revogado não abre porta', async () => {
+      // Sem convite: nenhum e-mail entra por conta própria.
+      await t.denies(() => resgatar({ email: 'sem.convite@prefeitura.gov.br' }),
+        'resgate sem convite');
+
+      // Já usado: o primeiro acesso vale uma vez só.
+      await t.denies(() => resgatar(), 'resgate de convite já consumido');
+
+      // Expirado: `criado_em` e `expira_em` andam juntos (o CHECK impede
+      // validade anterior à criação), então o teste envelhece o convite
+      // inteiro em vez de forçar só o fim.
       await db.as(IDS.admin, 'authenticated', async () => {
-        await t.denies(
-          () => db.query(`SELECT public.admin_create_fiscal($1,$2,$3)`,
-            ['curta@prefeitura.gov.br', 'Senha Curta', 'curta123']),
-          'senha com menos de 12 caracteres',
-        );
-        await t.denies(
-          () => db.query(`SELECT public.admin_create_fiscal($1,$2,$3)`,
-            [NOVA_CONTA.email, 'Outra Pessoa', 'senha-de-teste-2026']),
-          'e-mail já cadastrado',
-        );
+        await db.query(`SELECT public.admin_criar_convite($1, $2, $3)`,
+          [OUTRA_CONTA.email, OUTRA_CONTA.nome, 2]);
+      });
+      await db.owner(
+        `UPDATE public.convites
+            SET criado_em = now() - interval '10 days',
+                expira_em = now() - interval '1 day'
+          WHERE email = $1 AND resgatado_em IS NULL`,
+        [OUTRA_CONTA.email]);
+      await t.denies(() => resgatar({ email: OUTRA_CONTA.email, senha: OUTRA_CONTA.senha }), 'convite expirado');
+
+      // Revogado pelo administrador antes do primeiro acesso.
+      await db.as(IDS.admin, 'authenticated', async () => {
+        await db.query(`SELECT public.admin_criar_convite($1, $2, $3)`,
+          [OUTRA_CONTA.email, OUTRA_CONTA.nome, 7]);
+        const { rows } = await db.query(
+          `SELECT id FROM public.convites WHERE email = $1 AND revogado_em IS NULL ORDER BY criado_em DESC LIMIT 1`,
+          [OUTRA_CONTA.email]);
+        await db.query(`SELECT public.admin_revogar_convite($1)`, [rows[0].id]);
+      });
+      await t.denies(() => resgatar({ email: OUTRA_CONTA.email, senha: OUTRA_CONTA.senha }), 'convite revogado');
+    });
+
+    await t.test('convite exige validade entre 1 e 30 dias e um por e-mail', async () => {
+      await db.as(IDS.admin, 'authenticated', async () => {
+        await t.denies(() => db.query(`SELECT public.admin_criar_convite($1,$2,$3)`,
+          ['zero@prefeitura.gov.br', 'Zero Dias', 0]), 'validade zero');
+        await t.denies(() => db.query(`SELECT public.admin_criar_convite($1,$2,$3)`,
+          ['longo@prefeitura.gov.br', 'Longo Demais', 31]), 'validade acima de 30 dias');
+        await t.denies(() => db.query(`SELECT public.admin_criar_convite($1,$2,$3)`,
+          [NOVA_CONTA.email, NOVA_CONTA.nome, 7]), 'convite para quem já tem conta');
       });
     });
 
-    await t.test('fiscal comum e anônimo não criam conta', async () => {
-      for (const ator of [IDS.active, IDS.suspended]) {
+    await t.test('senha curta é recusada no resgate', async () => {
+      await convidar({ email: 'senha.curta@prefeitura.gov.br', nome: 'Senha Curta' });
+      await t.denies(() => resgatar({ email: 'senha.curta@prefeitura.gov.br', senha: 'curta123' }),
+        'senha com menos de 12 caracteres');
+      // O convite continua válido: a recusa não pode queimá-lo.
+      const { rows } = await db.owner(
+        `SELECT resgatado_em FROM public.convites WHERE email = $1`, ['senha.curta@prefeitura.gov.br']);
+      t.eq(rows[0].resgatado_em, null, 'convite preservado após senha recusada');
+    });
+
+    await t.test('fiscal comum e anônimo não abrem convite', async () => {
+      for (const ator of [IDS.active, IDS.suspended, IDS.pending]) {
         await db.as(ator, 'authenticated', async () => {
           await t.denies(
-            () => db.query(`SELECT public.admin_create_fiscal($1,$2,$3)`,
-              [`invasor-${ator.slice(0, 4)}@prefeitura.gov.br`, 'Invasor', 'senha-de-teste-2026']),
-            'admin_create_fiscal por fiscal comum',
+            () => db.query(`SELECT public.admin_criar_convite($1,$2,$3)`,
+              [`invasor-${ator.slice(0, 4)}@prefeitura.gov.br`, 'Invasor', 7]),
+            'admin_criar_convite por fiscal comum',
           );
         });
       }
       await db.as(null, 'anon', async () => {
         await t.denies(
-          () => db.query(`SELECT public.admin_create_fiscal($1,$2,$3)`,
-            ['anon@prefeitura.gov.br', 'Anônimo', 'senha-de-teste-2026']),
-          'admin_create_fiscal como anônimo',
+          () => db.query(`SELECT public.admin_criar_convite($1,$2,$3)`,
+            ['anon@prefeitura.gov.br', 'Anônimo', 7]),
+          'admin_criar_convite como anônimo',
         );
       });
+    });
+
+    await t.test('a lista de convites abertos é só do administrador', async () => {
+      await convidar({ email: OUTRA_CONTA.email, nome: OUTRA_CONTA.nome, dias: 7 });
+      const comoAdmin = await db.as(IDS.admin, 'authenticated', async () =>
+        Number((await db.query(`SELECT count(*) AS n FROM public.convites`)).rows[0].n));
+      t.ok(comoAdmin >= 1, 'administrador enxerga os convites');
+
+      const comoFiscal = await db.as(IDS.active, 'authenticated', async () =>
+        Number((await db.query(`SELECT count(*) AS n FROM public.convites`)).rows[0].n));
+      t.count(comoFiscal, 0, 'convite alheio não aparece para o fiscal');
     });
 
     await t.test('conta suspensa não volta a ser ativa por UPDATE direto', async () => {

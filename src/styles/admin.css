@@ -1,8 +1,9 @@
 /* SIFAU — Painel administrativo: cabeçalho, cartões de fiscal e modais
    (conversa, banimento, logs).
 
-   Vem DEPOIS de `base.css` de propósito: o ajuste de largura do painel para
-   a coluna de 520px do AppShell depende de vencer o layout de mesa.
+   Vem DEPOIS de `base.css` de propósito: estas medidas compactas do painel
+   precisam vencer o layout largo herdado. Telas grandes são tratadas depois,
+   em `layout.css` (e lá a barra lateral e a grade larga voltam).
    Extraído de index.css (linhas 380–545); a ordem de carregamento está em
    src/index.css e não deve ser alterada sem revisar a cascata. */
 

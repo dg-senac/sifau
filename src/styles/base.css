@@ -118,7 +118,7 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .skeleton-cartao { height: 104px; border-radius: var(--raio-g); border: 1px solid var(--borda); }
 .skeleton-linha { height: 12px; border-radius: 6px; }
 .skeleton-titulo { height: 26px; width: 62%; border-radius: 8px; margin-bottom: 6px; }
-.app-shell { min-height: 100vh; max-width: 520px; margin: 0 auto; background: var(--fundo); position: relative; box-shadow: 0 0 40px var(--sombra-app); }
+.app-shell { min-height: 100dvh; background: var(--fundo); position: relative; }
 .loading-screen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--azul); font-weight: 600; }
 .topbar { height: 76px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; background: var(--superficie); border-bottom: 1px solid var(--divisoria); position: sticky; top: 0; z-index: 4; }
 .brand, .drawer-header, .profile-card, .notice-card, .new-report, .card-meta, .card-top, .card-footer, .section-heading, .filter-row, .upload-box, .connection, .sync-pill, .search-box, .audit-item, .order-number { display: flex; align-items: center; }

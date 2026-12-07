@@ -1,0 +1,99 @@
+/* ============================================================================
+   SIFAU — convites: primeiro acesso da pessoa e fila do administrador
+   ----------------------------------------------------------------------------
+   Duas telas, um vocabulário só. Entra antes de `layout.css` porque medidas de
+   tela (largura, grade) são do layout; aqui é só a forma dos componentes.
+   ============================================================================ */
+
+/* --- Primeiro acesso (AuthScreen → ConviteScreen) -------------------------- */
+.campo-senha { position: relative; display: flex; align-items: center; }
+.campo-senha input { padding-right: 46px; }
+.campo-senha .icon-button { position: absolute; right: 2px; width: 40px; height: 40px; }
+
+.convite-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--azul-fundo);
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.convite-nota svg { flex-shrink: 0; margin-top: 1px; color: var(--azul); }
+
+.auth-card .requisitos-senha { margin-bottom: 4px; }
+
+/* --- Situação da conta no painel ------------------------------------------ */
+.status-badge.pendente {
+  background: var(--amarelo-fundo);
+  color: var(--amarelo-texto);
+}
+
+/* --- Convites abertos (AdminScreen → AdminConvites) ----------------------- */
+.admin-convites {
+  margin: 0 0 18px;
+  padding: 14px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-g);
+}
+.admin-convites-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.admin-convites-cabecalho h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 2px;
+  font-size: 14px;
+  color: var(--texto-forte);
+}
+.admin-convites-cabecalho .muted { margin: 0; }
+
+.admin-convites-lista {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-convites-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid var(--divisoria);
+  border-radius: 10px;
+}
+.admin-convites-lista li.vencido { opacity: .62; }
+.convite-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.convite-info strong { font-size: 13px; color: var(--texto-forte); }
+.convite-info span {
+  font-size: 11px;
+  color: var(--texto-tenue);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.convite-prazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--texto-tenue);
+  white-space: nowrap;
+}
+
+@media (max-width: 419px) {
+  /* Em tela de 320px a linha vira duas: nome/e-mail em cima, prazo e ação
+     embaixo. Nada de empurrar o e-mail para fora da tela. */
+  .admin-convites-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+  .convite-prazo { grid-column: 1; }
+}

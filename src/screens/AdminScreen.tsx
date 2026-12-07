@@ -11,7 +11,8 @@ import { AdminStats, FiscalCard } from './admin/AdminStats';
 import { AdminChatModal } from './admin/AdminChatModal';
 import { AdminBanModal } from './admin/AdminBanModal';
 import { AdminLogsModal } from './admin/AdminLogsModal';
-import { AdminNovaContaModal, type NovaConta } from './admin/AdminNovaContaModal';
+import { AdminConviteModal, type NovoConvite } from './admin/AdminConviteModal';
+import { AdminConvites } from './admin/AdminConvites';
 import { useAdminData, type FiscalWithStatus } from './admin/useAdminData';
 import { useAdminChat } from './admin/useAdminChat';
 import { useAdminAcoes } from './admin/useAdminAcoes';
@@ -36,19 +37,26 @@ export function AdminScreen() {
   const [showLogs, setShowLogs] = useState(false);
   const [mostrarExportacao, setMostrarExportacao] = useState(false);
   const [aba, setAba] = useState<'equipe' | 'graficos'>('equipe');
-  const [mostrarNovaConta, setMostrarNovaConta] = useState(false);
+  const [mostrarConvite, setMostrarConvite] = useState(false);
 
   const {
     fiscais, stats, loading, refreshing, authorized, pageError, loadData, refresh,
   } = useAdminData();
   const {
-    logs, loadLogs, setFiscalActive, criarFiscal, banUser, unbanUser, logout,
+    logs, loadLogs, setFiscalActive, convidarFiscal, revogarConvite,
+    banUser, unbanUser, logout,
   } = useAdminAcoes(loadData, setActionMessage);
   const chat = useAdminChat(selectedFiscal?.id, setActionMessage);
 
   // Filtro local: os dados já vieram agregados do banco.
   const filteredFiscais = useMemo(() => {
-    let filtrados = fiscais;
+    // Quem está aguardando liberação vem primeiro: é a única linha da tela que
+    // exige uma decisão do administrador hoje.
+    const ordenados = [...fiscais].sort((a, b) => {
+      const peso = (fiscal: FiscalWithStatus) => (fiscal.situacao === 'pendente' ? 0 : 1);
+      return peso(a) - peso(b);
+    });
+    let filtrados = ordenados;
     const busca = searchTerm.toLowerCase();
     if (busca) {
       filtrados = filtrados.filter((fiscal) =>
@@ -130,11 +138,11 @@ export function AdminScreen() {
             <Download size={20} />
           </button>
           <button
-            onClick={() => setMostrarNovaConta(true)}
+            onClick={() => setMostrarConvite(true)}
             className="primary-button small"
-            aria-label="Criar nova conta de fiscal"
+            aria-label="Convidar fiscal"
           >
-            <UserPlus size={18} aria-hidden="true" /> Nova conta
+            <UserPlus size={18} aria-hidden="true" /> Convidar
           </button>
           <button
             onClick={() => { setShowLogs(true); void loadLogs(); }}
@@ -183,6 +191,8 @@ export function AdminScreen() {
       ) : (
         <>
         <AdminStats stats={stats} />
+
+        <AdminConvites onRevogar={revogarConvite} />
 
         <div className="info-message" role="note">
           Área administrativa: gestão da equipe. As contas são criadas por você aqui — quem entra já
@@ -272,10 +282,10 @@ export function AdminScreen() {
         />
       )}
 
-      {mostrarNovaConta && (
-        <AdminNovaContaModal
-          onClose={() => setMostrarNovaConta(false)}
-          onSalvar={(dados: NovaConta) => criarFiscal(dados)}
+      {mostrarConvite && (
+        <AdminConviteModal
+          onClose={() => setMostrarConvite(false)}
+          onSalvar={(dados: NovoConvite) => convidarFiscal(dados)}
         />
       )}
 

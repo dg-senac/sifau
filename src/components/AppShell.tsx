@@ -25,6 +25,27 @@ import { SyncBanner } from '@/components/SyncBanner';
 // sem nenhum item marcado enquanto o administrador estava no painel.
 const MORE_GROUP: Screen[] = ['more', 'admin', 'profile', 'notifications', 'messages', 'map', 'users', 'audit', 'documents'];
 
+/**
+ * Itens da barra lateral (telas grandes).
+ *
+ * No celular a navegação é a barra de baixo + gaveta; a partir do tablet a
+ * mesma lista fica sempre visível à esquerda, porque a gaveta esconde justamente
+ * o que um monitor largo tem de sobra: espaço. O painel administrativo aparece
+ * aqui só para quem é administrador.
+ */
+const SIDEBAR_GROUP: { id: Screen; label: string; icon: typeof MenuIcon; adminOnly?: boolean }[] = [
+  { id: 'home', label: 'Início', icon: MapPinned },
+  { id: 'new', label: 'Nova ocorrência', icon: Plus },
+  { id: 'map', label: 'Mapa da cidade', icon: MapPinned },
+  { id: 'notifications', label: 'Notificações', icon: Bell },
+  { id: 'messages', label: 'Mensagens', icon: MessageSquare },
+  { id: 'documents', label: 'Documentos', icon: FileText },
+  { id: 'audit', label: 'Auditoria', icon: FileCheck2 },
+  { id: 'users', label: 'Fiscais cadastrados', icon: Users },
+  { id: 'admin', label: 'Painel administrativo', icon: ShieldCheck, adminOnly: true },
+  { id: 'profile', label: 'Meu perfil', icon: UserCog },
+];
+
 export function AppShell({
   fiscal,
   screen,
@@ -51,6 +72,52 @@ export function AppShell({
 
   return (
     <div className="app-shell">
+      <aside className="sidebar" aria-label="Navegação principal">
+        <div className="sidebar-brand">
+          <div className="brand-mark large">
+            <SifauSimbolo tamanho={26} />
+          </div>
+          <div>
+            <strong>SIFAU</strong>
+            <span>{isAdmin ? 'Administração' : 'Área do fiscal'}</span>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          {SIDEBAR_GROUP.filter((item) => !item.adminOnly || isAdmin).map(({ id, label, icon: Icon }) => {
+            const active = id === 'more' ? MORE_GROUP.includes(screen) : screen === id;
+            return (
+              <button
+                key={id}
+                className={active ? 'active' : ''}
+                onClick={() => change(id)}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon size={19} aria-hidden="true" />
+                <span>{label}</span>
+                {id === 'notifications' && unreadCount > 0 && (
+                  <span className="count-chip">{unreadCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-footer">
+          <button className="profile-card tapable" onClick={() => change('profile')}>
+            <div className="avatar">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
+            <div>
+              <b>{fiscal?.nome ?? 'Fiscal'}</b>
+              <span>{fiscal?.bairro ?? 'Região não definida'}</span>
+            </div>
+          </button>
+          <button className="drawer-link logout" onClick={() => void signOut()}>
+            <LogOut size={19} aria-hidden="true" /> Encerrar sessão
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-frame">
       <header className="topbar">
         <button className="icon-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu">
           <MenuIcon size={22} />
@@ -156,6 +223,7 @@ export function AppShell({
           </aside>
         </div>
       )}
+      </div>
     </div>
   );
 }

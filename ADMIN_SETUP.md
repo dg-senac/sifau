@@ -18,9 +18,10 @@ A função procura o usuário existente em `auth.users` e cria/atualiza seu regi
 
 ## Criar contas e administrar fiscais
 
-- **Não existe cadastro público.** A conta de cada fiscal é criada pelo administrador em **Painel → Nova conta**: nome, e-mail, senha inicial (mínimo de 12 caracteres), telefone, bairro e especialidade. A função `admin_create_fiscal()` grava em `auth.users` e em `public.fiscais` na mesma transação, já com `ativo = true` — a pessoa entra direto, sem etapa de aprovação.
-- Entregue a senha inicial à pessoa por um canal seguro e peça que ela a troque em **Perfil**. O banco guarda apenas o hash (bcrypt), então nem o administrador consegue reler a senha depois.
-- `ativo = false` agora significa **suspensão**: o painel mostra "Suspenso" e o botão devolve o acesso. O próprio fiscal não consegue se reativar (o `GRANT` de `UPDATE` em `public.fiscais` cobre apenas nome, telefone, bairro, especialidade e preferências de notificação).
+- **Não existe cadastro público.** O administrador abre um convite em **Painel → Convidar**: nome, e-mail institucional e validade. A função `admin_criar_convite()` grava só a autorização — **não há senha no formulário**.
+- A pessoa entra em **"Primeiro acesso — tenho um convite"**, confirma o e-mail e escolhe a própria senha (mínimo de 12 caracteres). `resgatar_convite()` consome o convite, cria a conta em `auth.users` com bcrypt e e-mail já confirmado, e ativa o perfil. Ninguém além dela conhece a senha.
+- A lista **Convites abertos** no painel mostra quem foi autorizado e ainda não entrou, o vencimento e o botão de revogar. Convite expirado é limpo sozinho quando você cria outro para o mesmo e-mail.
+- Quem for criado fora do convite fica `situacao = 'pendente'` e vê "Acesso aguardando liberação"; o administrador libera no cartão da pessoa. `suspenso` é a conta desligada depois de aprovada. O próprio fiscal não consegue se ativar (o `GRANT` de `UPDATE` em `public.fiscais` cobre apenas nome, telefone, bairro, especialidade e preferências de notificação).
 - A aba **Gráficos** mostra evolução mensal (ocorrências, vistorias, autos e ordens de serviço), o confronto entre registros e conclusões, e o desempenho por fiscal no mês, incluindo quem não registrou nada no período.
 - O painel permite suspender/reativar usuários, aplicar/remover banimentos, enviar mensagens, consultar localizações operacionais e fazer triagem/atribuição manual de ocorrências sem responsável a fiscais ativos.
 - A localização é enviada enquanto o app está aberto e o fiscal está ativo. Informe essa coleta aos usuários e limite o acesso administrativo conforme a política municipal.

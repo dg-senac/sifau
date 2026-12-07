@@ -6,6 +6,13 @@ export type Fiscal = {
   bairro: string;
   especialidade?: string | null;
   ativo: boolean;
+  /**
+   * `pendente` = cadastrou-se mas o administrador ainda não liberou;
+   * `suspenso` = foi desligado depois de aprovado. `ativo` continua sendo o
+   * que as políticas do banco checam — `situacao` é o rótulo que explica
+   * *por que* a conta está fora.
+   */
+  situacao?: 'ativo' | 'pendente' | 'suspenso';
   created_at?: string;
   notif_atribuicao?: boolean;
   notif_sla?: boolean;

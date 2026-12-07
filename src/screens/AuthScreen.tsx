@@ -2,6 +2,7 @@ import { AlternarTema } from '@/components/AlternarTema';
 import { FormEvent, useState } from 'react';
 import { AlertTriangle, Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { ConviteScreen } from './ConviteScreen';
 import { SifauMarcaVertical } from '@/components/Logo';
 import { getAuthErrorMessage, logAuthError, solicitarRecuperacaoDeSenha, type ErroDeAuth } from '@/lib/authActions';
 
@@ -15,7 +16,7 @@ import { getAuthErrorMessage, logAuthError, solicitarRecuperacaoDeSenha, type Er
  * que nunca libera acesso seria a pior das duas opções.
  */
 export function AuthScreen() {
-  const [mode, setMode] = useState<'login' | 'recuperar'>('login');
+  const [mode, setMode] = useState<'login' | 'recuperar' | 'convite'>('login');
   const [form, setForm] = useState({
     email: '',
     senha: '',
@@ -77,6 +78,9 @@ export function AuthScreen() {
       <div className="auth-brand">
         <SifauMarcaVertical largura={158} className="auth-marca" />
       </div>
+      {mode === 'convite' ? (
+        <ConviteScreen onVoltar={() => { setMessage(''); setEnviadoPara(''); setMode('login'); }} />
+      ) : (
       <div className="auth-card">
         <h2>
           {mode === 'login' ? 'Bem-vindo de volta' : 'Recuperar acesso'}
@@ -136,17 +140,30 @@ export function AuthScreen() {
           </button>
         </form>
         {mode === 'login' && (
-          <button
-            className="link-button full"
-            type="button"
-            onClick={() => {
-              setMessage('');
-              setEnviadoPara('');
-              setMode('recuperar');
-            }}
-          >
-            Esqueci minha senha
-          </button>
+          <>
+            <button
+              className="link-button full"
+              type="button"
+              onClick={() => {
+                setMessage('');
+                setEnviadoPara('');
+                setMode('recuperar');
+              }}
+            >
+              Esqueci minha senha
+            </button>
+            <button
+              className="outline-button full"
+              type="button"
+              onClick={() => {
+                setMessage('');
+                setEnviadoPara('');
+                setMode('convite');
+              }}
+            >
+              Primeiro acesso — tenho um convite
+            </button>
+          </>
         )}
         {mode === 'recuperar' && (
           <button
@@ -162,8 +179,9 @@ export function AuthScreen() {
           </button>
         )}
       </div>
+      )}
       <small className="auth-footer">
-        Acesso restrito a fiscais municipais. Precisa de acesso? Fale com a administração.
+        Acesso restrito a fiscais municipais. O acesso é liberado por convite da administração.
         {' · '}
         <a className="link-button" href="#/privacidade">Política de privacidade</a>
       </small>

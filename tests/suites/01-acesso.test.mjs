@@ -19,20 +19,26 @@ export default {
     // testes de leitura tenham dado concreto e não passem por vacuidade.
     const occurrenceId = await createOccurrence(db, IDS.active);
 
-    await t.test('o trigger cria o perfil fiscal já ativo, sem etapa de aprovação', async () => {
-      for (const id of [IDS.active, IDS.other, IDS.suspended]) {
-        const { rows } = await db.owner(`SELECT ativo, nome FROM public.fiscais WHERE id = $1`, [id]);
-        t.eq(rows.length, 1, `perfil fiscal criado pelo trigger (${id.slice(0, 4)})`);
-        t.ok(rows[0].nome.length > 0, 'nome preenchido a partir dos metadados');
-      }
-      // O cenário suspende este de propósito: é o caso de "conta desativada".
-      const { rows } = await db.owner(`SELECT ativo FROM public.fiscais WHERE id = $1`, [IDS.suspended]);
-      t.eq(rows[0].ativo, false, 'suspensão aplicada pelo RPC do painel');
+    await t.test('o trigger cria o perfil aguardando liberação, sem conta ativa', async () => {
+      // Todo mundo nasce pendente: o perfil aparece no painel, mas não entra.
+      const { rows } = await db.owner(
+        `SELECT nome, ativo, situacao FROM public.fiscais WHERE id = $1`, [IDS.pending]);
+      t.eq(rows.length, 1, 'perfil fiscal criado pelo trigger');
+      t.ok(rows[0].nome.length > 0, 'nome preenchido a partir dos metadados');
+      t.eq(rows[0].ativo, false, 'conta não entra antes da liberação');
+      t.eq(rows[0].situacao, 'pendente', 'situação explica o motivo');
 
-      // E o cadastro deixa rastro: sem aprovação, o log é o que prova a origem.
+      // O admin libera pelo mesmo RPC que o painel usa.
+      const { rows: liberado } = await db.owner(
+        `SELECT ativo, situacao FROM public.fiscais WHERE id = $1`, [IDS.active]);
+      t.eq(liberado[0].ativo, true, 'liberação aplicada pelo RPC do painel');
+      t.eq(liberado[0].situacao, 'ativo', 'situação acompanha a liberação');
+
+      // E as duas pontas deixam rastro.
       const { rows: logs } = await db.owner(
         `SELECT action FROM public.admin_logs WHERE target_id = $1`, [IDS.active]);
-      t.ok(logs.some((linha) => linha.action === 'CADASTRO_ATIVADO'), 'log de cadastro ativado');
+      t.ok(logs.some((linha) => linha.action === 'CADASTRO_PENDENTE'), 'log de cadastro pendente');
+      t.ok(logs.some((linha) => linha.action === 'APPROVE_FISCAL'), 'log da liberação');
     });
 
     await t.test('fiscal suspenso não lê ocorrências', async () => {

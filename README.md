@@ -36,7 +36,7 @@ npm audit
 4. Promova esse usuário no SQL Editor usando `public.bootstrap_admin`, conforme [`ADMIN_SETUP.md`](ADMIN_SETUP.md).
 5. Configure `.env` com a URL e a chave pública do projeto.
 
-Não há cadastro público: a conta é criada pelo administrador no painel (`admin_create_fiscal()`), já **ativa**, e entregue à pessoa com a senha inicial. `ativo = false` significa **suspensão**, não fila de aprovação. Ocorrências novas ficam sem responsável e aparecem na triagem administrativa, onde um administrador as atribui a um fiscal ativo; a distribuição automática por região ainda não é oferecida. O SQL de instalação também ativa RLS, restringe privilégios das tabelas e registra alterações operacionais na trilha de auditoria.
+Não há cadastro público: o administrador **convida o e-mail** no painel (`admin_criar_convite()`) e a pessoa define a própria senha no primeiro acesso (`resgatar_convite()`) — nenhuma senha passa pela mão de outra pessoa. Quem for criado por qualquer outro caminho nasce `situacao = 'pendente'` e só entra depois que o administrador libera; `suspenso` é a conta que foi liberada e depois desligada. Ocorrências novas ficam sem responsável e aparecem na triagem administrativa, onde um administrador as atribui a um fiscal ativo; a distribuição automática por região ainda não é oferecida. O SQL de instalação também ativa RLS, restringe privilégios das tabelas e registra alterações operacionais na trilha de auditoria.
 
 ### Banco já existente
 

@@ -1,14 +1,15 @@
 // ============================================================================
 // SIFAU — Cenários compartilhados entre suítes
 // ============================================================================
-// Um cenário base reproduzível: um administrador, um fiscal criado pelo
-// administrador (já ativo), um fiscal suspenso e dois ativos. As suítes partem
-// daqui para não repetirem a mesma montagem.
+// Um cenário base reproduzível: um administrador, um fiscal suspenso, dois
+// ativos e um aguardando liberação. As suítes partem daqui para não repetirem
+// a mesma montagem.
 //
-// O cadastro público não existe mais: toda conta nasce pelo administrador, já
-// ativa. `IDS.suspended` representa quem foi **desativado** depois — o único
-// caminho que ainda produz `ativo = false`, e o que o painel precisa mostrar
-// como "Suspenso".
+// Toda conta criada em `auth.users` nasce `ativo = false, situacao = 'pendente'`
+// (trigger `handle_new_fiscal`): é o convite e a liberação do administrador que
+// abrem a porta. Este cenário percorre o caminho real — cada fiscal é aprovado
+// por `set_fiscal_active(..., true)` — em vez de gravar `ativo = true` na mão,
+// para que uma regressão na aprovação apareça aqui e não só em produção.
 // ============================================================================
 
 export const IDS = {
@@ -17,6 +18,7 @@ export const IDS = {
   active: '33333333-3333-4333-8333-333333333333',
   other: '44444444-4444-4444-8444-444444444444',
   banned: '55555555-5555-4555-8555-555555555555',
+  pending: '66666666-6666-4666-8666-666666666666',
 };
 
 export const EMAILS = {
@@ -25,6 +27,7 @@ export const EMAILS = {
   active: 'ativo@prefeitura.gov.br',
   other: 'outro@prefeitura.gov.br',
   banned: 'banido@prefeitura.gov.br',
+  pending: 'aguardando@prefeitura.gov.br',
 };
 
 /**
@@ -65,8 +68,24 @@ export async function seedScenario(db, { suspend = [IDS.suspended] } = {}) {
     meta: { nome: 'Fiscal Outro', telefone: '8133333333', bairro: 'Centro' },
   });
 
-  // O trigger já deixa todo mundo ativo. A suspensão passa pelo RPC do painel
-  // — e não por UPDATE direto — para exercitar o caminho real de desativação.
+  // Quem foi criado fora do fluxo de convite fica pendente até o
+  // administrador liberar. `IDS.pending` é justamente quem ainda não foi
+  // liberado — o estado que o app precisa saber mostrar sem deixar entrar.
+  await db.createAuthUser({
+    id: IDS.pending,
+    email: EMAILS.pending,
+    meta: { nome: 'Fiscal Aguardando', telefone: '8144444444', bairro: 'Derby' },
+  });
+
+  const liberar = [IDS.suspended, IDS.active, IDS.other];
+  for (const fiscalId of liberar) {
+    await db.as(IDS.admin, 'authenticated', async () => {
+      await db.query(`SELECT public.set_fiscal_active($1, true)`, [fiscalId]);
+    });
+  }
+
+  // A suspensão também passa pelo RPC do painel — e não por UPDATE direto —
+  // para exercitar o caminho real de desativação.
   for (const fiscalId of suspend) {
     await db.as(IDS.admin, 'authenticated', async () => {
       await db.query(`SELECT public.set_fiscal_active($1, false)`, [fiscalId]);

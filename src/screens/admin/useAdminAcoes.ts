@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { ADMIN_LOG_COLUMNS } from '@/lib/columns';
 import { signOut } from '@/lib/authActions';
 import type { FiscalWithStatus } from './useAdminData';
-import type { NovaConta } from './AdminNovaContaModal';
+import type { NovoConvite } from './AdminConviteModal';
 
 export type AdminLog = {
   id: string;
@@ -17,8 +17,8 @@ export type AdminLog = {
 };
 
 /**
- * Ações administrativas: criar conta, suspender/reativar acesso, banir,
- * desbanir, ler os logs e encerrar sessão.
+ * Ações administrativas: convidar/suspender/reativar acesso, banir, desbanir,
+ * ler os logs e encerrar sessão.
  *
  * Cada ação relê os dados (`loadData`) em vez de ajustar o estado local: o
  * painel sempre mostra o que está no banco, inclusive quando outra pessoa
@@ -55,37 +55,44 @@ export function useAdminAcoes(loadData: () => Promise<void>, onError: (mensagem:
   }, [loadData, onError]);
 
   /**
-   * Cria a conta direto no `auth.users` pelo RPC `admin_create_fiscal`.
+   * Abre um convite: autoriza o e-mail a criar a própria conta.
    *
-   * Não usa `supabase.auth.signUp`: isso deslogaria o administrador (o cliente
-   * Supabase troca a sessão para o usuário recém-criado) e ainda passaria pelo
-   * cadastro público, que não existe mais. O RPC grava o usuário, o perfil já
-   * ativo e o log administrativo na mesma transação.
+   * O administrador não escolhe senha nenhuma — e é isso que torna o processo
+   * defensável numa prefeitura. A senha nasce no aparelho da pessoa, no
+   * primeiro acesso, e o administrador nunca a conhece.
    */
-  const criarFiscal = useCallback(async (dados: NovaConta): Promise<boolean> => {
+  const convidarFiscal = useCallback(async (dados: NovoConvite): Promise<boolean> => {
     onError('');
-    const { data, error } = await supabase.rpc('admin_create_fiscal', {
+    const { error } = await supabase.rpc('admin_criar_convite', {
       p_email: dados.email,
       p_nome: dados.nome,
-      p_senha: dados.senha,
-      p_telefone: dados.telefone || null,
-      p_bairro: dados.bairro || null,
-      p_especialidade: dados.especialidade || null,
+      p_dias_validade: dados.diasValidade,
     });
     if (error) {
-      console.error('Erro ao criar conta de fiscal:', error);
-      const mensagem = /duplicate|já existe|unique/i.test(error.message)
-        ? 'Já existe uma conta com este e-mail.'
-        : /senha/i.test(error.message)
-          ? error.message
-          : 'Não foi possível criar a conta. Confira os dados e tente de novo.';
+      console.error('Erro ao criar convite:', error);
+      const mensagem = /já existe uma conta|duplicate|unique/i.test(error.message)
+        ? 'Já existe uma conta com este e-mail. Use a recuperação de senha.'
+        : /convites_email_vivo_idx|duplicate/i.test(error.message)
+          ? 'Já existe um convite aberto para este e-mail.'
+          : error.message;
       onError(mensagem);
       return false;
     }
-    const criado = (data as { email?: string } | null)?.email ?? dados.email;
-    onError(`Conta de ${criado} criada e ativa. Entregue a senha para a pessoa.`);
+    onError(`Convite de ${dados.email} aberto por ${dados.diasValidade} dia(s). A pessoa cria a senha no primeiro acesso.`);
     await loadData();
     return true;
+  }, [loadData, onError]);
+
+  /** Cancela um convite ainda não usado. */
+  const revogarConvite = useCallback(async (conviteId: string): Promise<void> => {
+    onError('');
+    const { error } = await supabase.rpc('admin_revogar_convite', { p_convite_id: conviteId });
+    if (error) {
+      onError('Não foi possível revogar o convite.');
+      return;
+    }
+    onError('Convite revogado. O e-mail volta a poder receber um novo convite.');
+    await loadData();
   }, [loadData, onError]);
 
   const banUser = useCallback(async (
@@ -171,5 +178,8 @@ export function useAdminAcoes(loadData: () => Promise<void>, onError: (mensagem:
     if (error) onError('Não foi possível encerrar a sessão.');
   }, [onError]);
 
-  return { logs, loadLogs, setFiscalActive, criarFiscal, banUser, unbanUser, logout };
+  return {
+    logs, loadLogs, setFiscalActive, convidarFiscal, revogarConvite,
+    banUser, unbanUser, logout,
+  };
 }

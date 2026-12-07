@@ -1,119 +1,177 @@
-# Acesso administrativo — roteiro arquivado
+# Acesso administrativo — convite e liberação
 
-Documento de apoio para quem administra o SIFAU. Reúne o que já foi feito no
-acesso e o que falta rodar **manualmente** no seu Supabase, porque o sandbox de
-desenvolvimento não alcança o seu projeto (`ousxaegyremkjlwkwzqh.supabase.co`).
+Documento de apoio para quem administra o SIFAU. Reúne **como o acesso funciona
+hoje** e o que precisa ser rodado **manualmente** no seu Supabase — o conector
+deste ambiente não alcança o seu projeto (`ousxaegyremkjlwkwzqh.supabase.co`),
+então todo SQL é executado por você no SQL Editor.
 
-Última atualização: entrega do cadastro pelo administrador e dos gráficos
-mensais (`20261207000000_cadastro_por_admin_e_series_mensais.sql`).
+Última atualização: fluxo de **convite** (`20261208000000_convite_e_aprovacao.sql`),
+que substituiu o cadastro de conta pelo administrador.
 
 ---
 
 ## 1. O que mudou no acesso
 
-| Antes | Agora |
+| Antes (cadastro pelo admin) | Agora (convite) |
 | --- | --- |
-| Qualquer pessoa criava conta na tela de entrada. | **Não existe cadastro público.** A conta é criada pelo administrador no painel. |
-| A conta nascia `ativo = false` e esperava aprovação. | A conta nasce `ativo = true` e a pessoa entra direto. |
-| "Aprovando" a conta, o administrador liberava o primeiro acesso. | `ativo = false` passa a significar **suspensão**; reativar devolve o acesso. |
-| O próprio fiscal podia gravar `ativo = true` na própria linha (`fiscais_update_self`). | O `UPDATE` em `public.fiscais` ficou restrito a nome, telefone, bairro, especialidade e preferências de notificação. |
+| O administrador criava a conta e **escolhia a senha** da pessoa. | O administrador **convida o e-mail**. A pessoa escolhe a senha no primeiro acesso. |
+| A senha inicial circulava por WhatsApp/telefone e devia ser trocada. | Nenhuma senha circula. O administrador nunca conhece a senha de ninguém. |
+| `admin_create_fiscal(...)` gravava direto em `auth.users`. | `admin_criar_convite(...)` grava um convite; `resgatar_convite(...)` cria a conta. |
+| Conta criada já nascia ativa, sem fila. | Conta **com convite** nasce ativa; conta criada por qualquer outro caminho nasce `situacao = 'pendente'` e espera liberação. |
 
-Consequência prática: as contas antigas que estão com `ativo = false` precisam
-ser decididas uma a uma — ou sejam reativadas pelo painel, ou fiquem suspensas.
-A consulta da etapa 3 lista quem está nessa situação.
+Por que assim: é o desenho que sobrevive a uma apresentação numa prefeitura. O
+administrador autoriza **um e-mail**, não uma pessoa inteira com senha; a
+autorização fica registrada (`admin_logs`); e não existe caminho de entrada que
+não passe por ele.
 
-## 2. Como o administrador cria uma conta
+### Os três estados de uma conta
+
+| `situacao` | `ativo` | O que a pessoa vê ao entrar | Como sai disso |
+| --- | --- | --- | --- |
+| `ativo` | `true` | entra normalmente | — |
+| `pendente` | `false` | "Acesso aguardando liberação" | administrador libera no painel |
+| `suspenso` | `false` | "Conta desativada" | administrador reativa no painel |
+
+`ativo` continua sendo o que as políticas do banco checam; `situacao` é o rótulo
+que explica *por que* a conta está fora — e é o que o app usa para mostrar a
+mensagem certa.
+
+## 2. Como o administrador convida
 
 1. Entre no app com a conta administrativa.
-2. **Painel Administrativo → Nova conta** (botão no topo, ao lado do ícone de logs).
-3. Preencha nome, e-mail, senha inicial (mínimo de 12 caracteres), telefone,
-   bairro e especialidade.
-4. Entregue e-mail e senha à pessoa por um canal seguro e peça que ela troque a
-   senha em **Perfil** no primeiro acesso.
+2. **Painel Administrativo → Convidar** (botão no topo).
+3. Informe nome, e-mail institucional e validade (3, 7, 15 ou 30 dias).
+4. Combine o convite com a pessoa por um canal que você já usa. **Nada é enviado
+   por e-mail** — o convite é uma autorização no banco, não uma mensagem.
+5. Acompanhe em **Convites abertos**, na mesma tela: quem ainda não entrou, quem
+   venceu e o botão de revogar.
 
-O caminho técnico é a função `public.admin_create_fiscal(...)`, que grava
-`auth.users` e `public.fiscais` na mesma transação, com a senha em bcrypt e o
-e-mail já confirmado. Ela só executa para quem está em `public.administradores`
-(`is_admin()`), e registra a ação em `admin_logs` como `CREATE_FISCAL`.
+### O primeiro acesso da pessoa
 
-> Se o Supabase tiver "Enable signup" desligado em **Authentication → Providers →
-> Email**, isso não afeta este fluxo: o administrador não usa o endpoint público
-> de cadastro. Recomendo **deixar o signup desligado** — é uma camada a mais.
+1. Na tela de entrada, **"Primeiro acesso — tenho um convite"**.
+2. E-mail do convite + senha escolhida por ela (mínimo de 12 caracteres).
+3. Telefone, bairro e especialidade são opcionais e podem ser preenchidos depois
+   em **Perfil**.
+4. A conta já nasce ativa e a pessoa entra direto.
+
+Tecnicamente: `public.resgatar_convite(p_email, p_senha, p_telefone, p_bairro,
+p_especialidade)` consome o convite com `FOR UPDATE` (uso único de verdade, sem
+corrida entre dois aparelhos), grava `auth.users` com bcrypt e e-mail já
+confirmado, cria o perfil ativo e registra `REDEEM_INVITE` em `admin_logs`. É a
+**única** função aberta a `anon`, e ela não lê dado nenhum.
+
+### Regras do convite
+
+- Um convite **vivo** por e-mail (índice parcial `convites_email_vivo_idx`).
+- Uso único: resgatado, não serve mais.
+- Expira em 1–30 dias. Convite vencido **não bloqueia** um novo: ao criar outro
+  convite para o mesmo e-mail, o vencido é marcado como revogado automaticamente.
+- Revogável a qualquer momento pelo painel, enquanto não for usado.
+- Não é possível convidar um e-mail que já tem conta — nesse caso, recuperação de
+  senha.
 
 ## 3. O que rodar no SQL Editor
 
-Rode **uma vez**, no projeto em uso, depois de aplicar a migration
-`20261207000000_cadastro_por_admin_e_series_mensais.sql` (ou o
-`supabase/SETUP_COMPLETO.sql`, se for projeto novo).
+Aplique a migration `20261208000000_convite_e_aprovacao.sql` (projeto existente)
+ou o `supabase/SETUP_COMPLETO.sql` inteiro (projeto novo). Depois:
 
-### 3.1 Conferir quem ficou suspenso
+### 3.1 Conferir quem está aguardando liberação
 
 ```sql
-SELECT id, nome, email, ativo, created_at
+SELECT id, nome, email, situacao, ativo, created_at
 FROM public.fiscais
 WHERE ativo = false
 ORDER BY created_at;
 ```
 
-Cada linha aqui é uma conta que **não entra** no sistema. Reative pelo painel
-(botão de reativar no cartão da pessoa) ou deixe suspensa de propósito.
+Cada linha aqui é alguém que **não entra**. `pendente` = nunca foi liberado;
+`suspenso` = foi liberado e depois desligado. As duas saídas estão no painel,
+no cartão da pessoa (liberar / reativar).
 
-### 3.2 Confirmar que o cadastro público não é mais caminho de entrada
+### 3.2 Conferir os convites abertos
 
 ```sql
--- O trigger deve criar o perfil já ativo.
-SELECT pg_get_functiondef('public.handle_new_fiscal()'::regprocedure) LIKE '%true%' AS cria_ativo;
+SELECT email, nome, criado_em, expira_em,
+       expira_em <= now() AS vencido
+FROM public.convites
+WHERE resgatado_em IS NULL AND revogado_em IS NULL
+ORDER BY criado_em DESC;
+```
 
--- O fiscal não pode mais alterar `ativo` na própria linha.
-SELECT privilege_type, column_name
+### 3.3 Conferir o caminho de entrada
+
+```sql
+-- O trigger cria conta pendente (não ativa): o convite é que ativa.
+SELECT pg_get_functiondef('public.handle_new_fiscal()'::regprocedure) LIKE '%pendente%' AS cria_pendente;
+
+-- O cadastro antigo não existe mais.
+SELECT count(*) AS ainda_existe
+FROM pg_proc
+WHERE pronamespace = 'public'::regnamespace AND proname = 'admin_create_fiscal';
+
+-- As funções do convite existem, com as assinaturas certas.
+SELECT proname, pg_get_function_identity_arguments(oid) AS argumentos
+FROM pg_proc
+WHERE pronamespace = 'public'::regnamespace
+  AND proname IN ('admin_criar_convite', 'admin_revogar_convite', 'resgatar_convite', 'get_fiscal_directory')
+ORDER BY proname;
+```
+
+Esperado: `cria_pendente = true`, `ainda_existe = 0`, e as quatro funções
+listadas.
+
+### 3.4 O fiscal não consegue se autoativar
+
+```sql
+SELECT column_name
 FROM information_schema.column_privileges
 WHERE table_name = 'fiscais' AND grantee = 'authenticated' AND privilege_type = 'UPDATE'
 ORDER BY column_name;
 ```
 
-O primeiro resultado deve ser `true`. No segundo, **`ativo` não pode aparecer** —
-a lista esperada é `nome`, `telefone`, `bairro`, `especialidade`,
-`notif_atribuicao` e `notif_sla` (o schema aplicado neste repositório tem essas
-duas colunas de notificação).
+`ativo` e `situacao` **não podem aparecer**. A lista esperada é `nome`,
+`telefone`, `bairro`, `especialidade`, `notif_atribuicao` e `notif_sla`.
 
-### 3.3 Conferir as funções novas
+## 4. Reset do zero (quando quiser começar limpo)
 
-```sql
-SELECT proname, pg_get_function_identity_arguments(oid) AS argumentos
-FROM pg_proc
-WHERE pronamespace = 'public'::regnamespace
-  AND proname IN ('admin_create_fiscal', 'get_dashboard_monthly', 'get_fiscal_directory')
-ORDER BY proname;
-```
+O caminho é `supabase/RESET_DO_ZERO.sql`. Ele apaga **tudo**: tabelas, funções,
+políticas, o bucket de anexos e **todas as contas**, inclusive a do
+administrador.
 
-Esperado: as três funções existem, com `p_meses integer` em
-`get_dashboard_monthly` e seis argumentos textos em `admin_create_fiscal`.
+Por que recriar o banco em vez de "apagar só as contas": as tabelas de dados não
+têm chave estrangeira para `auth.users`. Apagar usuários sozinhos deixaria
+ocorrências, vistorias, autos e logs **órfãos** — invisíveis até para o
+administrador. Depois do reset não sobra nada para reaparecer.
 
-### 3.4 Teste rápido dos gráficos
+Ordem:
 
-```sql
--- Rode logado como administrador, pela API (não no SQL Editor: aqui não há JWT).
-SELECT public.get_dashboard_monthly(6);
-```
+1. `supabase/RESET_DO_ZERO.sql` no SQL Editor.
+2. `supabase/SETUP_COMPLETO.sql` inteiro.
+3. **Authentication → Users → Add user → Create new user**, com "Auto Confirm
+   User" marcado, para o seu e-mail de administrador.
+4. `SELECT public.bootstrap_admin('seu@email.gov.br', 'Seu Nome');`
 
-No SQL Editor o resultado é **acesso negado por design** (`SECURITY INVOKER` sem
-`auth.uid()`). O teste real é abrir **Painel → Gráficos** no app.
+O ciclo inteiro (reset → instalação de novo → schema idêntico) é testado por
+`npm run test:reset`.
 
-## 4. Conta de teste
-
-A conta usada nos testes manuais foi criada no projeto de desenvolvimento com
-senha temporária e **não** é registrada neste arquivo. Se você precisar dela de
-novo, redefina a senha em **Authentication → Users** e apague o registro depois.
+> Se o erro for `duplicate key value violates unique constraint
+> "administradores_password_key"`, é uma constraint órfã de um schema antigo —
+> veja a seção 5.
 
 ## 5. Se algo der errado
 
-- **Pessoa não consegue entrar depois de criada:** confira `ativo` na etapa 3.1 e
-  se o e-mail em `auth.users` é o mesmo do `public.fiscais`.
-- **"Já existe uma conta com este e-mail":** a conta existe em `auth.users`. Use
-  a recuperação de senha em vez de criar de novo, ou apague o usuário órfão em
-  **Authentication → Users** antes.
+- **`administradores_password_key`:** constraint de um schema antigo sobre uma
+  coluna `password` que não existe mais. Apague a constraint (não recrie a
+  coluna — a autenticação é só `auth.users`):
+  ```sql
+  ALTER TABLE public.administradores DROP CONSTRAINT IF EXISTS administradores_password_key;
+  ```
+- **"Não encontramos um convite para este e-mail":** o e-mail digitado difere do
+  convite, o convite foi revogado ou já foi usado. Confira em 3.2.
+- **"Este convite expirou":** crie outro no painel; o vencido é limpo sozinho.
+- **Pessoa entrou e aparece "aguardando liberação":** a conta foi criada fora do
+  convite (por exemplo, pelo painel do Supabase). Libere no cartão dela.
 - **Gráficos vazios:** a série depende de `created_at` das ocorrências e
-  `emitida_em` das ordens de serviço. Registros criados antes da data de corte do
-  período não aparecem — troque o período para 12 meses e confira.
+  `emitida_em` das ordens de serviço. Troque o período para 12 meses.
 - **Erro ao aplicar o SQL:** guarde a mensagem completa. O roteiro de aplicação
-  do banco continua em [`supabase/ROTEIRO_APLICACAO.md`](supabase/ROTEIRO_APLICACAO.md).
+  continua em [`supabase/ROTEIRO_APLICACAO.md`](supabase/ROTEIRO_APLICACAO.md).

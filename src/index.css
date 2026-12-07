@@ -8,7 +8,9 @@
      1. base          tokens, base e componentes da área do fiscal
      2. admin         painel (o ajuste para 520px vence o layout de mesa)
      3. campo         toque/celular (o tema escuro precisa vencer estas)
-     4. tema-escuro   `:root[data-tema="escuro"]` e privacidade, por último
+     4. tema-escuro   `:root[data-tema="escuro"]` e privacidade
+     5. convite       primeiro acesso e fila de convites do painel
+     6. layout        tamanho de tela (celular / tablet / mesa), por último
 
    `@import` de arquivo local é resolvido pelo Vite no build (um único CSS no
    pacote) e não bloqueia a primeira pintura como o `@import` do Google Fonts
@@ -19,3 +21,5 @@
 @import './styles/admin.css';
 @import './styles/campo.css';
 @import './styles/tema-escuro.css';
+@import './styles/convite.css';
+@import './styles/layout.css';

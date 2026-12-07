@@ -38,12 +38,13 @@ const navItems: { id: Screen; label: string; icon: typeof HomeIcon }[] = [
   { id: 'more', label: 'Mais', icon: MenuIcon },
 ];
 
-// 'pending' saiu junto com o cadastro público: conta criada pelo administrador
-// já nasce ativa, então o único estado negativo possível é 'banned'.
-// 'inactive' cobre o caso da conta desativada fora do fluxo (ex.: suspendida
-// no painel e o RPC de checagem ainda não refletiu) — a mensagem é diferente
-// de banimento porque a saída também é: falar com a administração.
-type AccessState = 'idle' | 'checking' | 'allowed' | 'inactive' | 'banned' | 'error';
+// Três motivos diferentes para não entrar, e cada um pede uma ação diferente:
+//   'pending'  → conta existe, falta o administrador liberar (fila de aprovação);
+//   'inactive' → conta foi suspensa depois de aprovada;
+//   'banned'   → bloqueio administrativo com motivo registrado.
+// A consulta abaixo busca a `situacao` para distinguir os dois primeiros: o
+// banco guarda o motivo, a tela só precisa traduzir.
+type AccessState = 'idle' | 'checking' | 'allowed' | 'pending' | 'inactive' | 'banned' | 'error';
 
 function App() {
   const { session, loading, recuperacao, encerrarRecuperacao } = useSession();
@@ -125,7 +126,13 @@ function App() {
           setAccessState('allowed');
         } else {
           lastVerifiedAllowed = false;
-          setAccessState('inactive');
+          const { data: perfil } = await supabase
+            .from('fiscais')
+            .select('situacao')
+            .eq('id', session.user.id)
+            .maybeSingle();
+          if (cancelled) return;
+          setAccessState(perfil?.situacao === 'pendente' ? 'pending' : 'inactive');
         }
       } catch (error) {
         console.error('Não foi possível verificar o acesso:', error);
@@ -319,15 +326,19 @@ function App() {
   if (!session) return <AuthScreen />;
   if (accessUserId !== session.user.id) return <LoadingScreen message="Verificando sua conta" />;
   if (accessState === 'checking' || accessState === 'idle') return <LoadingScreen message="Verificando permissões" />;
-  if (accessState === 'inactive' || accessState === 'banned' || accessState === 'error') {
-    const title = accessState === 'inactive'
-      ? 'Conta desativada'
-      : accessState === 'banned'
-        ? 'Acesso bloqueado'
-        : 'Não foi possível verificar seu acesso';
-    const message = accessState === 'inactive'
-      ? 'Sua conta está desativada no SIFAU. Fale com a administração para reativar o acesso.'
-      : accessState === 'banned'
+  if (accessState === 'pending' || accessState === 'inactive' || accessState === 'banned' || accessState === 'error') {
+    const title = accessState === 'pending'
+      ? 'Acesso aguardando liberação'
+      : accessState === 'inactive'
+        ? 'Conta desativada'
+        : accessState === 'banned'
+          ? 'Acesso bloqueado'
+          : 'Não foi possível verificar seu acesso';
+    const message = accessState === 'pending'
+      ? 'Sua conta foi criada, mas ainda não foi liberada. A administração precisa autorizar o acesso antes de você entrar — você pode fechar o app e tentar de novo mais tarde.'
+      : accessState === 'inactive'
+        ? 'Sua conta está desativada no SIFAU. Fale com a administração para reativar o acesso.'
+        : accessState === 'banned'
         ? 'Sua conta está bloqueada por decisão administrativa. Entre em contato com a administração do sistema.'
         : 'Verifique a conexão e se a atualização de privacidade SQL_EDITOR_ISOLAR_CONTAS.txt foi aplicada. O acesso fica bloqueado até a verificação para não expor dados de outra conta.';
 

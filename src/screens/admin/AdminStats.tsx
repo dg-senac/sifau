@@ -60,8 +60,8 @@ export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenC
       <div className="fiscal-info">
         <div className="fiscal-header">
           <h3>{fiscal.nome}</h3>
-          <span className={`status-badge ${fiscal.ativo ? 'online' : 'offline'}`}>
-            {fiscal.ativo ? 'Ativo' : 'Suspenso'}
+          <span className={`status-badge ${fiscal.ativo ? 'online' : fiscal.situacao === 'pendente' ? 'pendente' : 'offline'}`}>
+            {fiscal.ativo ? 'Ativo' : fiscal.situacao === 'pendente' ? 'Aguardando liberação' : 'Suspenso'}
           </span>
           {fiscal.is_banned && <Ban size={16} className="ban-icon" />}
         </div>
@@ -107,8 +107,8 @@ export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenC
         <button
           onClick={(event) => { event.stopPropagation(); void onToggleActive(); }}
           className={`action-button ${fiscal.ativo ? 'ban' : 'unban'}`}
-          title={fiscal.ativo ? 'Suspender acesso' : 'Reativar acesso'}
-          aria-label={fiscal.ativo ? `Suspender acesso de ${fiscal.nome}` : `Reativar acesso de ${fiscal.nome}`}
+          title={fiscal.ativo ? 'Suspender acesso' : fiscal.situacao === 'pendente' ? 'Liberar acesso' : 'Reativar acesso'}
+          aria-label={fiscal.ativo ? `Suspender acesso de ${fiscal.nome}` : `Liberar acesso de ${fiscal.nome}`}
         >
           {fiscal.ativo ? <UserX size={18} /> : <UserCheck size={18} />}
         </button>
