@@ -68,6 +68,9 @@ CREATE TABLE IF NOT EXISTS auth.users (
   email_change text DEFAULT ''
 );
 
+-- `id` sem default de propósito: é assim no Supabase, e o RPC precisa
+-- preenchê-lo. Foi um INSERT sem essa coluna que passou despercebido enquanto
+-- o simulador gerava o valor sozinho.
 CREATE TABLE IF NOT EXISTS auth.identities (
   id text PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,

@@ -139,6 +139,8 @@ BEGIN
     '', '', '', ''
   );
 
+  -- `auth.identities.id` é text NOT NULL no Supabase e não tem default: sem
+  -- esta coluna o INSERT falha e a conta inteira é desfeita pela transação.
   INSERT INTO auth.identities (
     id, user_id, provider_id, provider, identity_data,
     last_sign_in_at, created_at, updated_at
