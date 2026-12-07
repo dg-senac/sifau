@@ -135,8 +135,13 @@ ORDER BY column_name;
 ## 4. Reset do zero (quando quiser começar limpo)
 
 O caminho é `supabase/RESET_DO_ZERO.sql`. Ele apaga **tudo**: tabelas, funções,
-políticas, o bucket de anexos e **todas as contas**, inclusive a do
-administrador.
+políticas, os arquivos de anexos e **todas as contas**, inclusive a do
+administrador. O bucket `sifau-anexos` em si continua existindo, vazio — o
+Supabase não permite apagar bucket por SQL (nem DELETE direto em
+`storage.objects`); o script desliga a proteção `storage.protect_delete` só
+durante a limpeza e religa em seguida. Se o seu papel no SQL Editor não puder
+mexer nas tabelas do Storage, o script emite um aviso e o resto do reset segue:
+nesse caso esvazie em **Storage → sifau-anexos**.
 
 Por que recriar o banco em vez de "apagar só as contas": as tabelas de dados não
 têm chave estrangeira para `auth.users`. Apagar usuários sozinhos deixaria

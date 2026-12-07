@@ -45,6 +45,26 @@ const antesDoReset = await snapshotDb(db);
 await db.owner(`INSERT INTO auth.users (id, email) VALUES
   ('99999999-9999-4999-8999-999999999999', 'lixo@prefeitura.gov.br')`);
 
+// O simulador já traz um `storage` mínimo, mas sem o gatilho de proteção. É
+// justamente ele que quebrou o reset na primeira versão: o Supabase real recusa
+// DELETE direto em `storage.objects` através de `storage.protect_delete`.
+// Instalá-lo aqui é o que faz este teste pegar esse erro, em vez de deixá-lo
+// aparecer só no SQL Editor do usuário.
+await db.exec(`
+  CREATE OR REPLACE FUNCTION storage.protect_delete() RETURNS trigger
+  LANGUAGE plpgsql AS $fn$
+  BEGIN
+    RAISE EXCEPTION 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'
+      USING ERRCODE = '42501';
+  END;
+  $fn$;
+  DROP TRIGGER IF EXISTS protect_delete ON storage.objects;
+  CREATE TRIGGER protect_delete BEFORE DELETE ON storage.objects
+    FOR EACH ROW EXECUTE FUNCTION storage.protect_delete();
+`);
+await db.owner(`INSERT INTO storage.objects (bucket_id, name)
+  VALUES ('sifau-anexos', 'fiscal/2026/10/foto.jpg')`);
+
 try {
   await applyRepoSql(db, 'supabase/RESET_DO_ZERO.sql');
   console.log(paint(GREEN, '✓ reset aplicado'));
@@ -71,6 +91,22 @@ if (depois.contas !== 0) {
   await falhar('sobrou conta em auth.users', { message: `contas=${depois.contas}` });
 }
 console.log(paint(GREEN, '✓ nada sobrou: tabelas, funções, políticas e contas zeradas'));
+
+// O arquivo do bucket precisa ter sumido, e o gatilho de proteção precisa ter
+// voltado ligado — deixá-lo desligado seria um vazamento de segurança silencioso.
+const arquivos = await db.query(`SELECT count(*)::int AS n FROM storage.objects`);
+if (arquivos.rows[0].n !== 0) {
+  await falhar('sobraram arquivos no bucket', { message: `objetos=${arquivos.rows[0].n}` });
+}
+const { rows: gatilhos } = await db.query(`
+  SELECT tgenabled FROM pg_trigger
+   WHERE tgrelid = 'storage.objects'::regclass AND tgname = 'protect_delete'`);
+if (gatilhos[0]?.tgenabled === 'D') {
+  await falhar('o gatilho protect_delete ficou desligado', {
+    message: 'DELETE direto em storage.objects voltaria a ser aceito',
+  });
+}
+console.log(paint(GREEN, '✓ arquivos apagados e proteção do Storage religada'));
 
 // --- 2. O banco continua instalável ---------------------------------------
 try {

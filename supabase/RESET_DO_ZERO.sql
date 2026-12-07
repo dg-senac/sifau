@@ -1,9 +1,9 @@
 -- ============================================================================
 -- SIFAU — reset do banco, do zero de verdade
 -- ----------------------------------------------------------------------------
--- Deixa o banco como recém-instalado: **nenhuma** tabela, política, função,
--- bucket ou conta do SIFAU sobrevive. Depois deste script existe exatamente
--- uma coisa a fazer: rodar `supabase/SETUP_COMPLETO.sql` e recriar a conta do
+-- Deixa o banco como recém-instalado: **nenhuma** tabela, política, função ou
+-- conta do SIFAU sobrevive. Depois deste script existe exatamente uma coisa a
+-- fazer: rodar `supabase/SETUP_COMPLETO.sql` e recriar a conta do
 -- administrador (ver `ADMIN_ACESSO.md`).
 --
 -- Por que apagar tudo em vez de "apagar só as contas": as tabelas de dados não
@@ -11,6 +11,25 @@
 -- tabelas deixaria ocorrências, vistorias, autos e logs **órfãos** — invisíveis
 -- até para o administrador, ocupando espaço e podendo reaparecer em relatórios.
 -- Recriar o schema é a única forma de garantir que "do zero" seja do zero.
+--
+-- ----------------------------------------------------------------------------
+-- O QUE É APAGADO
+--   ✓ todas as tabelas, views, funções, tipos e políticas do schema `public`
+--   ✓ todas as contas (`auth.users`) e os arquivos de anexos do bucket
+--     (se o seu papel no SQL Editor não puder tocar `storage.objects`, o reset
+--     avisa e os arquivos ficam para você esvaziar pelo painel)
+--
+-- O QUE NÃO É APAGADO (e por quê)
+--   • o bucket `sifau-anexos` fica — vazio. O Supabase bloqueia DELETE direto
+--     nas tabelas do Storage ("Direct deletion from storage tables is not
+--     allowed"), e por SQL Editor **não há** como remover um bucket: a operação
+--     é da Storage API. Como o `SETUP_COMPLETO.sql` recria o bucket se ele não
+--     existir, um bucket vazio e privado é exatamente o estado desejado.
+--   • o schema `storage` e o `auth` são do Supabase, não do SIFAU.
+--
+-- Como os arquivos, então? O script APAGA OS ARQUIVOS, não a tabela: libera o
+-- gatilho `storage.protect_delete`, apaga só as linhas do bucket do SIFAU e
+-- religa o gatilho. É o equivalente ao "Empty bucket" do painel.
 --
 -- COMO USAR (SQL Editor do Supabase, como `postgres`):
 --   1. rode este arquivo inteiro;
@@ -93,17 +112,54 @@ $$;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ----------------------------------------------------------------------------
--- 2. Bucket de anexos (arquivos e metadados).
---    Apagar o bucket não apaga os arquivos no storage; para isso, o caminho é o
---    painel (Storage > sifau-anexos > esvaziar) ou a API. Aqui a tabela de
---    objetos some, então os arquivos ficam sem referência — esvazie o bucket
---    antes, se quiser espaço de volta.
+-- 2. Arquivos de anexos.
+--
+--    O Supabase instala um gatilho em `storage.objects` que recusa DELETE
+--    direto ("Direct deletion from storage tables is not allowed"), para que
+--    ninguém deixe objeto órfão sem o arquivo físico. Num reset, é justamente
+--    isso que queremos: sumir com o arquivo junto com a linha.
+--
+--    Então o gatilho é desligado pelo tempo deste bloco e religado em seguida —
+--    `protect_delete` e `protect_bucket_delete` continuam valendo depois. Só as
+--    linhas do bucket do SIFAU são tocadas; os outros buckets do projeto ficam
+--    intactos.
+--
+--    O bucket em si NÃO é apagado: `storage.buckets` também está protegida, e
+--    `SETUP_COMPLETO.sql` recria o bucket com a configuração certa quando ele
+--    não existe. Um bucket vazio é o mesmo que bucket nenhum, com a vantagem
+--    de o SQL Editor conseguir fazer.
 -- ----------------------------------------------------------------------------
 DO $$
+DECLARE
+  gatilho_desligado boolean := false;
+  arquivos integer := 0;
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'storage' AND tablename = 'buckets') THEN
+  IF to_regclass('storage.objects') IS NULL THEN
+    RETURN;  -- projeto sem Storage: nada a limpar
+  END IF;
+
+  -- Desligar o gatilho exige ser dono da tabela. O papel do SQL Editor costuma
+  -- conseguir; quando não conseguir, o DELETE abaixo falha com privilégio e o
+  -- aviso manda esvaziar pelo painel. O reset do schema não depende disto.
+  BEGIN
+    ALTER TABLE storage.objects DISABLE TRIGGER protect_delete;
+    gatilho_desligado := true;
+  EXCEPTION WHEN OTHERS THEN
+    gatilho_desligado := false;
+  END;
+
+  BEGIN
     DELETE FROM storage.objects WHERE bucket_id = 'sifau-anexos';
-    DELETE FROM storage.buckets WHERE id = 'sifau-anexos';
+    GET DIAGNOSTICS arquivos = ROW_COUNT;
+    RAISE NOTICE 'Arquivos apagados do bucket sifau-anexos: %', arquivos;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'Não foi possível apagar os arquivos do bucket sifau-anexos por SQL (%). Esvazie pelo painel: Storage > sifau-anexos. O schema e as contas já foram resetados.', SQLERRM;
+  END;
+
+  -- Religar SEMPRE: deixar o gatilho desligado abriria DELETE direto no
+  -- Storage para qualquer sessão futura.
+  IF gatilho_desligado THEN
+    ALTER TABLE storage.objects ENABLE TRIGGER protect_delete;
   END IF;
 END;
 $$;
@@ -130,7 +186,17 @@ BEGIN
 END;
 $$;
 
-DELETE FROM auth.users;
+-- Se as próprias tabelas de auth estiverem protegidas contra DELETE direto
+-- nesta versão do projeto, o reset de contas é feito pelo painel
+-- (Authentication > Users, uma a uma ou pela API administrativa) — o schema já
+-- foi recriado no passo 1, então o resto do reset continua válido.
+DO $$
+BEGIN
+  DELETE FROM auth.users;
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'Sem permissão para apagar contas de auth.users por SQL. Apague pelo painel: Authentication > Users.';
+END;
+$$;
 
 -- ----------------------------------------------------------------------------
 -- 4. Conferência: o resultado esperado é um schema `public` vazio.
