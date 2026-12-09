@@ -91,8 +91,8 @@
 .more-item span { font-size: 11px; color: var(--texto-tenue); }
 .more-badge { background: var(--vermelho); color: var(--texto-inverso); font-size: 10px; font-weight: 700; border-radius: 20px; padding: 2px 7px; }
 
-.leaflet-container-wrap { border-radius: 14px; overflow: hidden; border: 1px solid var(--borda); margin-bottom: 12px; }
-.leaflet-map { height: 340px; width: 100%; }
+.leaflet-container-wrap { position: relative; z-index: 1; border-radius: 14px; overflow: hidden; border: 1px solid var(--borda); margin-bottom: 12px; }
+.leaflet-map { height: 340px; width: 100%; min-width: 0; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 6px; }
 .map-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--texto-suave); }
 .map-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
