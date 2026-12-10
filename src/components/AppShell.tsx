@@ -19,7 +19,7 @@ import { Fiscal, Screen } from '@/lib/types';
 import { SifauSimbolo } from '@/components/Logo';
 import { AlternarTema } from '@/components/AlternarTema';
 import { SyncBanner } from '@/components/SyncBanner';
-import { version as APP_VERSION } from '../../package.json';
+const APP_VERSION = '1.0.0';
 
 // O painel administrativo é alcançado pela lista "Mais" (e pelo menu lateral),
 // e por isso conta como parte desse grupo: sem ele, a barra de baixo ficava
