@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
+import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Loader2, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Occurrence } from '@/lib/types';
@@ -20,6 +22,7 @@ const STATUS_COLOR: Record<string, string> = {
 export function MapScreen() {
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
+  const clusterGroup = useRef<any>(null);
   const [items, setItems] = useState<Occurrence[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,7 +52,23 @@ export function MapScreen() {
       attribution: '© OpenStreetMap',
       maxZoom: 19,
     }).addTo(leafletMap.current);
+
+    // Agrupa pontos próximos em um único círculo com o número de ocorrências.
+    // Em telas pequenas (celular) isso evita que dezenas de pinos se sobreponham
+    // e fiquem ilegíveis; ao zoomar, o grupo se desfaz nos marcadores individuais.
+    clusterGroup.current = (L as any).markerClusterGroup({
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,
+      spiderfyOnMaxZoom: true,
+      removeOutsideVisibleBounds: true,
+    });
+    leafletMap.current.addLayer(clusterGroup.current);
+
     return () => {
+      if (clusterGroup.current) {
+        leafletMap.current?.removeLayer(clusterGroup.current);
+        clusterGroup.current = null;
+      }
       leafletMap.current?.remove();
       leafletMap.current = null;
     };
@@ -57,8 +76,10 @@ export function MapScreen() {
 
   useEffect(() => {
     const map = leafletMap.current;
-    if (!map || !items.length) return;
-    const markers: L.CircleMarker[] = [];
+    const group = clusterGroup.current;
+    if (!map || !group || !items.length) return;
+    group.clearLayers();
+    const markers: L.Marker[] = [];
     items.forEach((item) => {
       if (item.latitude == null || item.longitude == null) return;
       const popup = document.createElement('div');
@@ -70,21 +91,19 @@ export function MapScreen() {
       status.textContent = item.status;
       status.style.color = '#8090a3';
       popup.append(category, document.createElement('br'), neighborhood, document.createElement('br'), status);
-      const marker = L.circleMarker([item.latitude, item.longitude], {
-        radius: 8,
-        color: '#fff',
-        weight: 2,
-        fillColor: STATUS_COLOR[item.status] ?? '#4f8fe1',
-        fillOpacity: 0.95,
-      }).bindPopup(popup);
-      marker.addTo(map);
+      const marker = L.marker([item.latitude, item.longitude], {
+        title: item.categoria,
+        alt: item.categoria,
+      })
+        .bindPopup(popup)
+        .bindTooltip(item.categoria, { direction: 'top', offset: [0, -10] });
+      marker.addTo(group);
       markers.push(marker);
     });
     if (markers.length) {
-      const group = L.featureGroup(markers);
       map.fitBounds(group.getBounds().pad(0.2));
     }
-    return () => { markers.forEach((m) => m.remove()); };
+    return () => { group.clearLayers(); };
   }, [items]);
 
   return (

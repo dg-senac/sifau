@@ -19,6 +19,7 @@ import { Fiscal, Screen } from '@/lib/types';
 import { SifauSimbolo } from '@/components/Logo';
 import { AlternarTema } from '@/components/AlternarTema';
 import { SyncBanner } from '@/components/SyncBanner';
+import { version as APP_VERSION } from '../../package.json';
 
 // O painel administrativo é alcançado pela lista "Mais" (e pelo menu lateral),
 // e por isso conta como parte desse grupo: sem ele, a barra de baixo ficava
@@ -220,6 +221,9 @@ export function AppShell({
             <button className="drawer-link logout" onClick={() => void signOut()}>
               <LogOut size={19} /> Encerrar sessão
             </button>
+            <div className="drawer-versao">
+              v{APP_VERSION}
+            </div>
           </aside>
         </div>
       )}

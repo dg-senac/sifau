@@ -166,6 +166,15 @@
   .sidebar-footer .profile-card { width: 100%; background: var(--rebaixado); }
   .sidebar-footer .drawer-link { color: var(--texto-tenue); }
 
+  .drawer-versao {
+    margin-top: 16px;
+    padding: 0 14px 12px;
+    font-size: 10px;
+    color: var(--texto-suave);
+    text-align: center;
+    border-top: 1px solid var(--divisoria);
+  }
+
   /* Topbar mais alta e sem o botão de menu: não há gaveta para abrir. */
   .topbar { padding: 14px 32px; height: 72px; }
   .topbar > .icon-button:first-child { display: none; }
