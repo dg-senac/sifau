@@ -1,0 +1,149 @@
+/* ============================================================================
+   SIFAU — Animação de entrada (splash de abertura)
+   ============================================================================ */
+
+.sifau-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #071024;
+  color: #fff;
+  font-family: var(--fonte-titulo, 'Space Grotesk', system-ui, sans-serif);
+  overflow: hidden;
+}
+
+.sifau-fundo {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    60% 60% at 50% 40%,
+    rgba(21, 105, 219, 0.18) 0%,
+    rgba(7, 53, 125, 0.06) 55%,
+    transparent 90%
+  );
+  pointer-events: none;
+}
+
+.sifau-conteudo {
+  position: relative;
+  width: min(260px, 86vw);
+  height: min(260px, 86vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* O escudo entra com o traço do SVG sendo "desenhado" e um brilho passando. */
+.sifau-logo {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 8px 24px rgba(21, 105, 219, 0.35));
+}
+
+.sifau-intro[data-etapa="escudo"] .sifau-logo {
+  opacity: 0;
+  transform: scale(0.62);
+  animation: sifau-escudo-entra 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sifau-intro[data-etapa="nome"] .sifau-logo,
+.sifau-intro[data-etapa="saindo"] .sifau-logo {
+  animation: none;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sifau-intro[data-etapa="saindo"] .sifau-logo {
+  animation: sifau-logo-sobe 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sifau-escudo-entra {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-6deg);
+    filter: drop-shadow(0 8px 24px rgba(21, 105, 219, 0.15));
+  }
+  55% {
+    transform: scale(1.06) rotate(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+    filter: drop-shadow(0 8px 24px rgba(21, 105, 219, 0.45));
+  }
+}
+
+@keyframes sifau-logo-sobe {
+  to {
+    transform: scale(0.85) translateY(-22px);
+    opacity: 0.85;
+  }
+}
+
+/* O nome "SIFAU" aparece embaixo do escudo, subindo com fade. */
+.sifau-nome {
+  margin-top: 14px;
+  font-size: clamp(28px, 8vw, 46px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #e7f0ff;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(18px);
+  will-change: opacity, transform;
+}
+
+.sifau-intro[data-etapa="nome"] .sifau-nome,
+.sifau-intro[data-etapa="saindo"] .sifau-nome {
+  animation: sifau-nome-desce 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sifau-intro[data-etapa="saindo"] .sifau-nome {
+  animation: sifau-nome-sai 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sifau-nome-desce {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sifau-nome-sai {
+  to {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+.sifau-intro[data-etapa="saindo"] {
+  animation: sifau-fundo-esmaece 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sifau-fundo-esmaece {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduz movimento para quem pediu ao sistema. */
+@media (prefers-reduced-motion: reduce) {
+  .sifau-logo,
+  .sifau-nome,
+  .sifau-intro {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sifau-logo {
+    opacity: 1;
+    transform: none;
+  }
+  .sifau-nome {
+    opacity: 1;
+    transform: none;
+  }
+}

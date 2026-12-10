@@ -6,6 +6,7 @@ import { AppShell, LoadingScreen } from '@/components/AppShell';
 import { useSession } from '@/lib/useSession';
 import { signOut } from '@/lib/authActions';
 import { SkeletonPage } from '@/components/ui';
+import { SifauIntro } from '@/components/SifauIntro';
 import { FISCAL_COLUMNS } from '@/lib/columns';
 import { useHashRoute, usePaginaPrivacidade } from '@/lib/useHashRoute';
 import { AuthScreen } from '@/screens/AuthScreen';
@@ -60,6 +61,7 @@ function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const [accessState, setAccessState] = useState<AccessState>('idle');
+  const [introducaoConcluida, setIntroducaoConcluida] = useState(false);
 
   useEffect(() => {
     const userId = session?.user.id;
@@ -290,6 +292,12 @@ function App() {
   // A política de privacidade é pública: vem antes de qualquer checagem de
   // sessão ou de configuração, para quem ainda não tem conta poder lê-la.
   if (paginaPrivacidade) return <PrivacyScreen />;
+
+  // Animação de entrada: escudo da marca aparece, depois o nome SIFAU embaixo,
+  // e a tela some sozinha. Só roda uma vez por sessão.
+  if (!introducaoConcluida) {
+    return <SifauIntro onConcluir={() => setIntroducaoConcluida(true)} />;
+  }
 
   if (!isSupabaseConfigured) {
     return (

@@ -2,6 +2,7 @@
    Carregado primeiro: os demais arquivos dependem destes nomes.
    Extraído de index.css (linhas 1–379); a ordem de carregamento está em
    src/index.css e não deve ser alterada sem revisar a cascata. */
+@import './intro.css';
 
 /* As fontes NÃO são mais carregadas daqui (era um @import do Google Fonts,
    que quebrava o app sem internet e bloqueava a primeira pintura).
