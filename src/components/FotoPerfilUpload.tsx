@@ -88,47 +88,44 @@ export function FotoPerfilUpload({
     <div className="foto-perfil-wrap">
       <div className="foto-perfil-preview">
         {signedUrl ? (
-          <img src={signedUrl} alt="Foto de perfil" />
+          <>
+            <img src={signedUrl} alt="Foto de perfil" />
+            <button
+              type="button"
+              className="foto-perfil-camera"
+              onClick={() => inputRef.current?.click()}
+              aria-label="Alterar foto de perfil"
+              title="Alterar foto de perfil"
+            >
+              <Camera size={18} />
+            </button>
+            {fotoPath && (
+              <button
+                type="button"
+                className="foto-perfil-remover"
+                onClick={removerFoto}
+                aria-label="Remover foto de perfil"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </>
         ) : (
-          <div className="foto-perfil-placeholder">
-            <ImageIcon size={32} />
-          </div>
+          <>
+            <div className="foto-perfil-placeholder">
+              <ImageIcon size={32} />
+            </div>
+            <button
+              type="button"
+              className="foto-perfil-camera"
+              onClick={() => inputRef.current?.click()}
+              aria-label="Adicionar foto de perfil"
+              title="Adicionar foto de perfil"
+            >
+              <Camera size={18} />
+            </button>
+          </>
         )}
-        {fotoPath && (
-          <button
-            type="button"
-            className="foto-perfil-remover"
-            onClick={removerFoto}
-            aria-label="Remover foto de perfil"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
-
-      <div className="upload-box" onClick={() => inputRef.current?.click()} role="button" tabIndex={0} onKeyDown={(evento) => {
-        if ((evento.key === 'Enter' || evento.key === ' ') && !uploading) {
-          evento.preventDefault();
-          inputRef.current?.click();
-        }
-      }}>
-        {uploading ? <Loader2 className="spin" size={18} /> : <Camera size={18} />}
-        <div>
-          <b>{uploading ? 'Enviando…' : 'Alterar foto de perfil'}</b>
-          <span>JPEG, PNG ou WebP (máx. 3 MB)</span>
-        </div>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={uploading}
-          onChange={(evento) => {
-            const arquivo = evento.target.files?.[0];
-            if (arquivo) void selecionarArquivo(arquivo);
-            evento.target.value = '';
-          }}
-          style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-        />
       </div>
 
       {error && (
@@ -136,6 +133,19 @@ export function FotoPerfilUpload({
           <AlertCircle size={14} /> {error}
         </div>
       )}
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={uploading}
+        onChange={(evento) => {
+          const arquivo = evento.target.files?.[0];
+          if (arquivo) void selecionarArquivo(arquivo);
+          evento.target.value = '';
+        }}
+        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { Fiscal, Screen } from '@/lib/types';
 import { SifauSimbolo } from '@/components/Logo';
 import { AlternarTema } from '@/components/AlternarTema';
 import { SyncBanner } from '@/components/SyncBanner';
+import { AvatarFiscal } from '@/components/AvatarFiscal';
 const APP_VERSION = '1.0.0';
 
 // O painel administrativo é alcançado pela lista "Mais" (e pelo menu lateral),
@@ -107,7 +108,11 @@ export function AppShell({
 
         <div className="sidebar-footer">
           <button className="profile-card tapable" onClick={() => change('profile')}>
-            <div className="avatar">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
+            <AvatarFiscal
+              fotoPath={fiscal?.foto_path ?? null}
+              nome={fiscal?.nome ?? 'Fiscal'}
+              tamanho={44}
+            />
             <div>
               <b>{fiscal?.nome ?? 'Fiscal'}</b>
               <span>{fiscal?.bairro ?? 'Região não definida'}</span>
@@ -180,7 +185,11 @@ export function AppShell({
               </button>
             </div>
             <button className="profile-card tapable" onClick={() => change('profile')}>
-              <div className="avatar">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
+              <AvatarFiscal
+                fotoPath={fiscal?.foto_path ?? null}
+                nome={fiscal?.nome ?? 'Fiscal'}
+                tamanho={44}
+              />
               <div>
                 <b>{fiscal?.nome ?? 'Fiscal'}</b>
                 <span>{fiscal?.bairro ?? 'Região não definida'}</span>
