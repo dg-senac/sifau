@@ -5,7 +5,8 @@ import { getAuthErrorMessage, signOut, trocarSenhaComSenhaAtual } from '@/lib/au
 import { TAMANHO_MINIMO_DA_SENHA, validarNovaSenha } from '@/lib/recuperacaoDeSenha';
 import { Fiscal } from '@/lib/types';
 import { NoticeCard, PageTitle } from '@/components/ui';
-import { FotoPerfilUpload } from '@/components/FotoPerfilUpload';
+import { AvatarFiscal } from '@/components/AvatarFiscal';
+import { FotoPerfilButton } from '@/components/FotoPerfilButton';
 
 export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; onUpdated: () => void }) {
   const [nome, setNome] = useState(fiscal?.nome ?? '');
@@ -119,7 +120,20 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
       <PageTitle eyebrow="Área do fiscal" title="Meu perfil" />
 
       <div className="profile-hero">
-        <div className="avatar large">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
+        <div className="foto-perfil-wrap">
+          <AvatarFiscal
+            fotoPath={fotoPath}
+            nome={fiscal?.nome ?? 'Fiscal'}
+            tamanho={80}
+          />
+          {fiscal && (
+            <FotoPerfilButton
+              fiscalId={fiscal.id}
+              fotoPath={fotoPath}
+              onChange={setFotoPath}
+            />
+          )}
+        </div>
         <div>
           <b>{fiscal?.nome ?? 'Fiscal'}</b>
           <span>{fiscal?.email}</span>
@@ -128,17 +142,6 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
           </span>
         </div>
       </div>
-
-      {fiscal && (
-        <div className="form-card">
-          <h2>Foto de perfil</h2>
-          <FotoPerfilUpload
-            fiscalId={fiscal.id}
-            fotoPath={fotoPath}
-            onChange={setFotoPath}
-          />
-        </div>
-      )}
 
       <form className="form-card" onSubmit={save}>
         <div className="form-section">

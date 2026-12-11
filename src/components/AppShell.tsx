@@ -20,7 +20,7 @@ import { SifauSimbolo } from '@/components/Logo';
 import { AlternarTema } from '@/components/AlternarTema';
 import { SyncBanner } from '@/components/SyncBanner';
 import { AvatarFiscal } from '@/components/AvatarFiscal';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 // O painel administrativo é alcançado pela lista "Mais" (e pelo menu lateral),
 // e por isso conta como parte desse grupo: sem ele, a barra de baixo ficava

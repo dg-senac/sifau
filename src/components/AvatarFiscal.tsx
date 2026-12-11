@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { User as UserIcon } from 'lucide-react';
 import { getSignedUrl } from '@/lib/storage';
 
 /**
@@ -27,20 +26,18 @@ export function AvatarFiscal({
       .catch(() => setSignedUrl(null));
   }, [fotoPath]);
 
-  const letra = nome?.charAt(0) ?? 'F';
+  const letra = nome?.charAt(0)?.toUpperCase() ?? 'F';
 
   return (
     <div
       className="avatar-fiscal"
-      style={{ width: tamanho, height: tamanho }}
+      style={{ width: tamanho, height: tamanho, fontSize: Math.round(tamanho * 0.42) }}
       aria-label={nome}
     >
       {signedUrl ? (
-        <img src={signedUrl} alt="Foto de perfil" />
+        <img src={signedUrl} alt={`Foto de perfil de ${nome}`} />
       ) : (
-        <div className="avatar-fiscal-placeholder">
-          <UserIcon size={Math.round(tamanho * 0.45)} />
-        </div>
+        letra
       )}
     </div>
   );
