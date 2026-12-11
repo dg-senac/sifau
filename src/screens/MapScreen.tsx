@@ -9,19 +9,10 @@ import { Occurrence } from '@/lib/types';
 import { OCCURRENCE_COLUMNS } from '@/lib/columns';
 import { EmptyState, PageTitle } from '@/components/ui';
 
-const STATUS_COLOR: Record<string, string> = {
-  Aberta: '#4f8fe1',
-  Triada: '#4f8fe1',
-  Atribuída: '#f0a428',
-  'Em vistoria': '#f0a428',
-  Resolvida: '#2aaf75',
-  Arquivada: '#9aa8b8',
-  Escalonada: '#be4d4d',
-};
-
 export function MapScreen() {
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const clusterGroup = useRef<any>(null);
   const [items, setItems] = useState<Occurrence[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +47,7 @@ export function MapScreen() {
     // Agrupa pontos próximos em um único círculo com o número de ocorrências.
     // Em telas pequenas (celular) isso evita que dezenas de pinos se sobreponham
     // e fiquem ilegíveis; ao zoomar, o grupo se desfaz nos marcadores individuais.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     clusterGroup.current = (L as any).markerClusterGroup({
       showCoverageOnHover: false,
       zoomToBoundsOnClick: true,

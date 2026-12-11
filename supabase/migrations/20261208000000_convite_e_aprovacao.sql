@@ -109,10 +109,12 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  fiscal_uuid uuid := NEW.id::uuid;
 BEGIN
   INSERT INTO public.fiscais (id, email, nome, telefone, bairro, especialidade, ativo, situacao)
   VALUES (
-    NEW.id,
+    fiscal_uuid,
     NEW.email,
     COALESCE(
       NULLIF(btrim(NEW.raw_user_meta_data ->> 'nome'), ''),
@@ -132,7 +134,7 @@ BEGIN
     NULL,
     'CADASTRO_PENDENTE',
     'fiscal',
-    NEW.id,
+    fiscal_uuid,
     pg_catalog.jsonb_build_object('email', NEW.email, 'origem', 'auth.users')
   );
 
@@ -353,7 +355,7 @@ BEGIN
     id, user_id, provider_id, provider, identity_data,
     last_sign_in_at, created_at, updated_at
   ) VALUES (
-    novo_id::text, novo_id, novo_id::text, 'email',
+    novo_id, novo_id, novo_id::text, 'email',
     pg_catalog.jsonb_build_object(
       'sub', novo_id::text,
       'email', email_limpo,
