@@ -16,6 +16,7 @@ export type Fiscal = {
   created_at?: string;
   notif_atribuicao?: boolean;
   notif_sla?: boolean;
+  foto_path?: string | null;
 };
 
 export type Occurrence = {
@@ -229,6 +230,7 @@ export type Screen =
   | 'profile'
   | 'notifications'
   | 'messages'
+  | 'feedback'
   | 'map'
   | 'documents'
   | 'admin';

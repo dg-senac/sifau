@@ -218,3 +218,164 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar-nav button { transition: none; }
 }
+
+/* ============================================================================
+   Foto de perfil
+   ============================================================================ */
+.foto-perfil-wrap { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+.foto-perfil-preview {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--divisoria);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.foto-perfil-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.foto-perfil-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-suave);
+}
+.foto-perfil-remover {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  line-height: 0;
+}
+.foto-perfil-remover:hover { background: rgba(0, 0, 0, 0.8); }
+
+.upload-box {
+  width: 100%;
+  border: 2px dashed var(--divisoria);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  background: transparent;
+  transition: border-color 0.2s;
+}
+.upload-box:hover { border-color: var(--cor-primaria); }
+.upload-box.is-processing { opacity: 0.7; cursor: wait; }
+.upload-box b { display: block; color: var(--texto); }
+.upload-box span { font-size: 12px; color: var(--texto-suave); }
+
+/* Avatar com foto no menu lateral e drawer */
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.avatar.large { width: 80px; height: 80px; font-size: 30px; }
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ============================================================================
+   Acessibilidade
+   ============================================================================ */
+
+/* Foco visível para navegação por teclado */
+*:focus-visible {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+/* Botões e links têm alvo de toque mínimo */
+button, [role="button"], a {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Áreas de toque maiores em telas pequenas */
+@media (max-width: 719px) {
+  button, [role="button"], a {
+    min-height: 48px;
+    min-width: 48px;
+  }
+}
+
+/* Texto ainda legível em zoom de 200% */
+html { font-size: 100%; }
+
+/* Não remove o contorno de foco em nenhum elemento interativo */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+/* Labels visíveis para todos os campos */
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--texto);
+}
+
+/* Contraste mínimo em mensagens de erro/sucesso */
+.form-message, .info-message {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.form-message { background: #fdecea; color: #8a1f1f; border: 1px solid #f5c6c7; }
+.info-message { background: #e8f4ea; color: #1d6b36; border: 1px solid #bcdfc8; }
+
+/* Toggle acessível */
+.toggle {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--divisoria);
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+.toggle.on { background: var(--cor-primaria); }
+.toggle i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s;
+}
+.toggle.on i { transform: translateX(20px); }
+.toggle[disabled] { opacity: 0.5; cursor: not-allowed; }

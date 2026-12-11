@@ -23,6 +23,7 @@ export function MoreScreen({
     { id: 'profile', label: 'Meu perfil', desc: 'Dados pessoais e notificações', icon: User },
     { id: 'notifications', label: 'Notificações', desc: 'Avisos, prazos e status', icon: Bell, badge: unreadCount },
     { id: 'messages', label: 'Mensagens', desc: 'Conversa com a administração', icon: MessageSquare },
+    { id: 'feedback', label: 'Feedback', desc: 'Sugestão, reclamação ou elogio', icon: MessageSquare },
     { id: 'map', label: 'Mapa da cidade', desc: 'Ocorrências geolocalizadas', icon: Map },
     { id: 'audit', label: 'Auditoria', desc: 'Histórico imutável de ações', icon: FileCheck2 },
     { id: 'documents', label: 'Documentos', desc: 'Fotos e arquivos de fiscalização', icon: FileText },

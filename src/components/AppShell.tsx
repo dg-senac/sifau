@@ -40,6 +40,7 @@ const SIDEBAR_GROUP: { id: Screen; label: string; icon: typeof MenuIcon; adminOn
   { id: 'map', label: 'Mapa da cidade', icon: MapPinned },
   { id: 'notifications', label: 'Notificações', icon: Bell },
   { id: 'messages', label: 'Mensagens', icon: MessageSquare },
+  { id: 'feedback', label: 'Feedback', icon: MessageSquare },
   { id: 'documents', label: 'Documentos', icon: FileText },
   { id: 'audit', label: 'Auditoria', icon: FileCheck2 },
   { id: 'users', label: 'Fiscais cadastrados', icon: Users },

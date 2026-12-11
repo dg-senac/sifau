@@ -26,6 +26,7 @@ const UsersScreen = lazy(() => import('@/screens/UsersScreen').then((module) => 
 const MoreScreen = lazy(() => import('@/screens/MoreScreen').then((module) => ({ default: module.MoreScreen })));
 const ProfileScreen = lazy(() => import('@/screens/ProfileScreen').then((module) => ({ default: module.ProfileScreen })));
 const NotificationsScreen = lazy(() => import('@/screens/NotificationsScreen').then((module) => ({ default: module.NotificationsScreen })));
+const FeedbackScreen = lazy(() => import('@/screens/FeedbackScreen').then((module) => ({ default: module.FeedbackScreen })));
 const MessagesScreen = lazy(() => import('@/screens/MessagesScreen').then((module) => ({ default: module.MessagesScreen })));
 const MapScreen = lazy(() => import('@/screens/MapScreen').then((module) => ({ default: module.MapScreen })));
 const DocumentsScreen = lazy(() => import('@/screens/DocumentsScreen').then((module) => ({ default: module.DocumentsScreen })));
@@ -390,6 +391,8 @@ function App() {
         return <NotificationsScreen fiscal={fiscal} />;
       case 'messages':
         return <MessagesScreen fiscal={fiscal} />;
+      case 'feedback':
+        return <FeedbackScreen fiscal={fiscal} />;
       case 'map':
         return <MapScreen />;
       case 'documents':

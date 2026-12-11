@@ -5,6 +5,7 @@ import { getAuthErrorMessage, signOut, trocarSenhaComSenhaAtual } from '@/lib/au
 import { TAMANHO_MINIMO_DA_SENHA, validarNovaSenha } from '@/lib/recuperacaoDeSenha';
 import { Fiscal } from '@/lib/types';
 import { NoticeCard, PageTitle } from '@/components/ui';
+import { FotoPerfilUpload } from '@/components/FotoPerfilUpload';
 
 export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; onUpdated: () => void }) {
   const [nome, setNome] = useState(fiscal?.nome ?? '');
@@ -22,6 +23,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   const [erroDeSenha, setErroDeSenha] = useState('');
   const [senhaTrocada, setSenhaTrocada] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
+  const [fotoPath, setFotoPath] = useState(fiscal?.foto_path ?? null);
 
   useEffect(() => {
     setNome(fiscal?.nome ?? '');
@@ -30,7 +32,8 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     setEspecialidade(fiscal?.especialidade ?? '');
     setNotifAtribuicao(fiscal?.notif_atribuicao ?? true);
     setNotifSla(fiscal?.notif_sla ?? true);
-  }, [fiscal?.id, fiscal?.nome, fiscal?.telefone, fiscal?.bairro, fiscal?.especialidade, fiscal?.notif_atribuicao, fiscal?.notif_sla]);
+    setFotoPath(fiscal?.foto_path ?? null);
+  }, [fiscal?.id, fiscal?.nome, fiscal?.telefone, fiscal?.bairro, fiscal?.especialidade, fiscal?.notif_atribuicao, fiscal?.notif_sla, fiscal?.foto_path]);
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -52,6 +55,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
         especialidade: especialidade.trim() || null,
         notif_atribuicao: notifAtribuicao,
         notif_sla: notifSla,
+        foto_path: fotoPath,
       })
       .eq('id', fiscal.id);
 
@@ -124,6 +128,17 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
           </span>
         </div>
       </div>
+
+      {fiscal && (
+        <div className="form-card">
+          <h2>Foto de perfil</h2>
+          <FotoPerfilUpload
+            fiscalId={fiscal.id}
+            fotoPath={fotoPath}
+            onChange={setFotoPath}
+          />
+        </div>
+      )}
 
       <form className="form-card" onSubmit={save}>
         <div className="form-section">
