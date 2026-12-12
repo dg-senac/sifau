@@ -1,10 +1,36 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { BadgeCheck, Bell, CheckCircle2, KeyRound, LogOut, Save, ShieldCheck } from 'lucide-react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Bell,
+  Camera,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  Mail,
+  Save,
+  ShieldCheck,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage, signOut, trocarSenhaComSenhaAtual } from '@/lib/authActions';
 import { TAMANHO_MINIMO_DA_SENHA, validarNovaSenha } from '@/lib/recuperacaoDeSenha';
 import { Fiscal } from '@/lib/types';
-import { NoticeCard, PageTitle } from '@/components/ui';
+import { NoticeCard } from '@/components/ui';
+import { buildFotoPerfilPath, getSignedUrl, uploadAnexo } from '@/lib/storage';
+import { fileUtils } from '@/lib/fileUtils';
+
+/** Data da conta no formato da tela (`11/12/2026`), sem depender do fuso do aparelho. */
+function formatarDataDaConta(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return null;
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'America/Recife',
+  }).format(data);
+}
 
 export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; onUpdated: () => void }) {
   const [nome, setNome] = useState(fiscal?.nome ?? '');
@@ -23,6 +49,17 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   const [senhaTrocada, setSenhaTrocada] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
 
+  // Cartão "Minha Conta": foto de perfil, e-mail confirmado e data da conta.
+  // `emailConfirmado` é `null` enquanto não se sabe (a consulta ainda não
+  // voltou ou falhou) — nesse caso o selo mostra o estado da conta, como
+  // antes, em vez de afirmar uma verificação que não foi conferida.
+  const [emailConfirmado, setEmailConfirmado] = useState<boolean | null>(null);
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [fotoPrevia, setFotoPrevia] = useState<string | null>(null);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [erroFoto, setErroFoto] = useState('');
+  const inputFotoRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     setNome(fiscal?.nome ?? '');
     setTelefone(fiscal?.telefone ?? '');
@@ -31,6 +68,70 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     setNotifAtribuicao(fiscal?.notif_atribuicao ?? true);
     setNotifSla(fiscal?.notif_sla ?? true);
   }, [fiscal?.id, fiscal?.nome, fiscal?.telefone, fiscal?.bairro, fiscal?.especialidade, fiscal?.notif_atribuicao, fiscal?.notif_sla]);
+
+  useEffect(() => {
+    let cancelado = false;
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (cancelado || error) return;
+      setEmailConfirmado(Boolean(data.user?.email_confirmed_at));
+    });
+    return () => { cancelado = true; };
+  }, []);
+
+  // A foto mora no bucket privado: a tela pede a URL assinada na hora de
+  // exibir. Sem caminho (ou sem URL), o cartão mostra a inicial do nome.
+  const caminhoFoto = fiscal?.foto_perfil ?? null;
+  useEffect(() => {
+    setFotoPrevia(null);
+    if (!caminhoFoto) {
+      setFotoUrl(null);
+      return;
+    }
+    let cancelado = false;
+    void getSignedUrl(caminhoFoto)
+      .then((url) => { if (!cancelado) setFotoUrl(url); })
+      .catch(() => { if (!cancelado) setFotoUrl(null); });
+    return () => { cancelado = true; };
+  }, [caminhoFoto]);
+
+  const trocarFoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const arquivo = event.target.files?.[0];
+    // Permite escolher o mesmo arquivo de novo depois de um erro.
+    event.target.value = '';
+    if (!arquivo || !fiscal) return;
+
+    setErroFoto('');
+    if (!fileUtils.validateFileType(arquivo)) {
+      setErroFoto('Escolha uma imagem JPG, PNG ou WebP.');
+      return;
+    }
+    if (!fileUtils.validateFileSize(arquivo)) {
+      setErroFoto(`A imagem excede o limite de ${fileUtils.LIMITE_MB} MB.`);
+      return;
+    }
+
+    setEnviandoFoto(true);
+    try {
+      // Avatar é exibido pequeno e em círculo: 512 px bastam e mantêm o
+      // arquivo leve. O `object-fit: cover` do CSS recorta o centro.
+      const dataUrl = await fileUtils.compressImage(arquivo, 512, 0.85);
+      setFotoPrevia(dataUrl);
+      const caminho = buildFotoPerfilPath(fiscal.id);
+      await uploadAnexo(caminho, dataUrl);
+      const { error } = await supabase
+        .from('fiscais')
+        .update({ foto_perfil: caminho })
+        .eq('id', fiscal.id);
+      if (error) throw error;
+      onUpdated();
+    } catch (error) {
+      console.error('Erro ao trocar a foto de perfil:', error);
+      setFotoPrevia(null);
+      setErroFoto('Não foi possível trocar a foto. Verifique a conexão e tente novamente.');
+    } finally {
+      setEnviandoFoto(false);
+    }
+  };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -110,20 +211,78 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     setSenhaTrocada(true);
   };
 
+  const dataDaConta = formatarDataDaConta(fiscal?.created_at);
+  const fotoExibida = fotoPrevia ?? fotoUrl;
+  const inicial = fiscal?.nome?.trim().charAt(0).toUpperCase() || 'F';
+
   return (
     <>
-      <PageTitle eyebrow="Área do fiscal" title="Meu perfil" />
-
-      <div className="profile-hero">
-        <div className="avatar large">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
-        <div>
-          <b>{fiscal?.nome ?? 'Fiscal'}</b>
-          <span>{fiscal?.email}</span>
-          <span className={`status-pill ${fiscal?.ativo ? 'active' : 'inactive'}`}>
-            <BadgeCheck size={12} /> {fiscal?.ativo ? 'Ativo' : 'Inativo'}
-          </span>
-        </div>
+      <div className="page-title conta-titulo">
+        <Mail size={24} className="conta-titulo-icone" aria-hidden="true" />
+        <h1>Minha Conta</h1>
       </div>
+
+      <section className="conta-card" aria-label="Dados da conta">
+        <div className="conta-topo">
+          <button
+            type="button"
+            className="conta-avatar-botao"
+            onClick={() => inputFotoRef.current?.click()}
+            disabled={enviandoFoto || !fiscal}
+            aria-label="Alterar foto de perfil"
+            title="Alterar foto de perfil"
+          >
+            {fotoExibida ? (
+              <img src={fotoExibida} alt="" />
+            ) : (
+              <span aria-hidden="true">{inicial}</span>
+            )}
+            <span className="conta-avatar-camera" aria-hidden="true">
+              {enviandoFoto ? <Loader2 size={16} className="spin" /> : <Camera size={16} />}
+            </span>
+          </button>
+          <input
+            ref={inputFotoRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(event) => void trocarFoto(event)}
+            aria-label="Escolher foto de perfil"
+          />
+          <div className="conta-info">
+            <b>{fiscal?.nome ?? 'Fiscal'}</b>
+            <span className="conta-email">{fiscal?.email}</span>
+            <span className="conta-status">
+              {fiscal?.ativo ? 'Conta ativa — logado neste dispositivo' : 'Conta inativa — fale com a administração'}
+            </span>
+            <div className="conta-meta">
+              {emailConfirmado === true ? (
+                <span className="status-pill active">
+                  <BadgeCheck size={14} /> Verificado
+                </span>
+              ) : emailConfirmado === false ? (
+                <span className="status-pill pending">
+                  <BadgeCheck size={14} /> Não verificado
+                </span>
+              ) : (
+                <span className={`status-pill ${fiscal?.ativo ? 'active' : 'inactive'}`}>
+                  <BadgeCheck size={14} /> {fiscal?.ativo ? 'Ativo' : 'Inativo'}
+                </span>
+              )}
+              {dataDaConta && <span className="conta-data">{dataDaConta}</span>}
+            </div>
+          </div>
+        </div>
+        {erroFoto ? (
+          <p className="conta-dica erro" role="alert">{erroFoto}</p>
+        ) : (
+          <p className="conta-dica">{enviandoFoto ? 'Enviando foto...' : 'Toque na foto para alterar'}</p>
+        )}
+      </section>
+
+      <button className="conta-sair" onClick={() => void signOut()}>
+        <ArrowLeft size={20} /> Sair desta Conta
+      </button>
 
       <form className="form-card" onSubmit={save}>
         <div className="form-section">
@@ -247,10 +406,6 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
         title="SIFAU · Sistema Municipal de Fiscalização e Atendimento Urbano"
         text="Versão 1.2 · Dados protegidos por autenticação e auditoria imutável."
       />
-
-      <button className="drawer-link logout" onClick={() => void signOut()}>
-        <LogOut size={19} /> Encerrar sessão
-      </button>
     </>
   );
 }

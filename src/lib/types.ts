@@ -9,6 +9,8 @@ export type Fiscal = {
   created_at?: string;
   notif_atribuicao?: boolean;
   notif_sla?: boolean;
+  /** Caminho da foto de perfil no bucket `sifau-anexos` (nunca o arquivo). */
+  foto_perfil?: string | null;
 };
 
 export type Occurrence = {

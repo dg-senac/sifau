@@ -72,7 +72,7 @@ export const OCCURRENCE_EXPORT_COLUMNS =
  * se uma coluna pesada entrar na tabela, ela não cai nestas telas sem aviso.
  */
 export const FISCAL_COLUMNS =
-  'id, nome, email, telefone, bairro, especialidade, ativo, created_at, notif_atribuicao, notif_sla' as const;
+  'id, nome, email, telefone, bairro, especialidade, ativo, created_at, notif_atribuicao, notif_sla, foto_perfil' as const;
 
 /** Colunas de `fiscal_location` usadas no painel administrativo. */
 export const FISCAL_LOCATION_COLUMNS =
