@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const ler = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-const migrationPath = 'supabase/migrations/20261213000000_notificacoes_mensagens_chat.sql';
+const migrationPath = 'supabase/migrations/20261212010000_notificacoes_mensagens_chat.sql';
 const migration = ler(migrationPath);
 const semTransacao = (sql) => sql.split('\n').filter((line) => line !== 'BEGIN;' && line !== 'COMMIT;').join('\n').trim();
 
