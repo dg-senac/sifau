@@ -90,7 +90,12 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     let cancelado = false;
     void getSignedUrl(caminhoFoto)
       .then((url) => { if (!cancelado) setFotoUrl(url); })
-      .catch(() => { if (!cancelado) setFotoUrl(null); });
+      .catch((error: unknown) => {
+        if (cancelado) return;
+        setFotoUrl(null);
+        console.error('Não foi possível carregar a foto de perfil:', error);
+        setErroFoto('A foto está salva, mas não pôde ser carregada agora. Tente novamente mais tarde.');
+      });
     return () => { cancelado = true; };
   }, [caminhoFoto]);
 
@@ -118,12 +123,30 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
       setFotoPrevia(dataUrl);
       const caminho = buildFotoPerfilPath(fiscal.id);
       await uploadAnexo(caminho, dataUrl);
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('fiscais')
         .update({ foto_perfil: caminho })
-        .eq('id', fiscal.id);
+        .eq('id', fiscal.id)
+        .select('foto_perfil')
+        .maybeSingle();
       if (error) throw error;
+      // `.update()` pode não retornar erro quando nenhuma linha foi alterada
+      // (por exemplo, se uma policy RLS bloquear a linha). Confirma que o
+      // caminho realmente ficou persistido antes de dar a operação por salva.
+      if (data?.foto_perfil !== caminho) {
+        throw new Error('O banco não confirmou a gravação da foto de perfil.');
+      }
       onUpdated();
+      try {
+        const url = await getSignedUrl(caminho);
+        setFotoUrl(`${url}${url.includes('?') ? '&' : '?'}v=${Date.now()}`);
+        setFotoPrevia(null);
+      } catch (error) {
+        // O caminho já foi confirmado no banco. Mantém a prévia na tela e
+        // deixa o próximo acesso renovar a URL assinada, sem desfazer o upload.
+        console.error('Foto salva; não foi possível renovar a URL de exibição:', error);
+        setErroFoto('Foto salva. A imagem será carregada novamente quando a conexão voltar.');
+      }
     } catch (error) {
       console.error('Erro ao trocar a foto de perfil:', error);
       setFotoPrevia(null);

@@ -3901,3 +3901,46 @@ DROP TRIGGER IF EXISTS trg_fiscais_foto_perfil_sem_base64 ON public.fiscais;
 CREATE TRIGGER trg_fiscais_foto_perfil_sem_base64
   BEFORE INSERT OR UPDATE OF foto_perfil ON public.fiscais
   FOR EACH ROW EXECUTE FUNCTION public.reject_inline_base64('foto_perfil');
+
+-- ============================================================================
+-- Notificações de mensagens enviadas pela administração no chat direto
+-- ============================================================================
+-- As notificações desta tabela alimentam a central, o badge do app e o
+-- webhook de push. A mensagem da administração não pertence a uma ocorrência,
+-- então `ocorrencia_id` fica NULL e continua visível pelas políticas da conta.
+-- Aplicar depois de 20261212000000_foto_de_perfil.sql.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.notify_on_admin_message()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.sender_type = 'admin' AND NEW.fiscal_id IS NOT NULL THEN
+    INSERT INTO public.notificacoes (fiscal_id, ocorrencia_id, tipo, titulo, mensagem)
+    VALUES (
+      NEW.fiscal_id,
+      NULL,
+      'info',
+      'Nova mensagem da administração',
+      CASE
+        WHEN NULLIF(btrim(NEW.message), '') IS NULL
+          THEN 'Você recebeu uma mensagem. Toque para abrir a conversa.'
+        ELSE left(btrim(NEW.message), 240)
+      END
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.notify_on_admin_message() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_notify_admin_message ON public.admin_messages;
+CREATE TRIGGER trg_notify_admin_message
+  AFTER INSERT ON public.admin_messages
+  FOR EACH ROW
+  WHEN (NEW.sender_type = 'admin')
+  EXECUTE FUNCTION public.notify_on_admin_message();

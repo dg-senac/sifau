@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, CheckCheck, ClipboardCheck, Info, TriangleAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { NOTIFICATION_COLUMNS } from '@/lib/columns';
-import { Fiscal, Notificacao } from '@/lib/types';
+import { Fiscal, Notificacao, Screen } from '@/lib/types';
 import { PageTitle, EmptyState, SkeletonList } from '@/components/ui';
 
 const ICONS: Record<Notificacao['tipo'], typeof Bell> = {
@@ -12,7 +12,7 @@ const ICONS: Record<Notificacao['tipo'], typeof Bell> = {
   info: Bell,
 };
 
-export function NotificationsScreen({ fiscal }: { fiscal: Fiscal | null }) {
+export function NotificationsScreen({ fiscal, onNavigate }: { fiscal: Fiscal | null; onNavigate?: (screen: Screen) => void }) {
   const [items, setItems] = useState<Notificacao[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -84,7 +84,19 @@ export function NotificationsScreen({ fiscal }: { fiscal: Fiscal | null }) {
               <article
                 key={item.id}
                 className={`notification-card tapable ${item.lida ? '' : 'unread'}`}
-                onClick={() => markRead(item)}
+                onClick={() => {
+                  void markRead(item);
+                  if (item.titulo === 'Nova mensagem da administração') onNavigate?.('messages');
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    void markRead(item);
+                    if (item.titulo === 'Nova mensagem da administração') onNavigate?.('messages');
+                  }
+                }}
               >
                 <div className={`notification-icon ${item.tipo}`}><Icon size={17} /></div>
                 <div>
