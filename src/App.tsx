@@ -3,6 +3,7 @@ import { BarChart3, ClipboardList, FileText, Home as HomeIcon, Menu as MenuIcon 
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Fiscal, Screen } from '@/lib/types';
 import { AppShell, LoadingScreen } from '@/components/AppShell';
+import { MapScreenBoundary } from '@/components/MapScreenBoundary';
 import { useSession } from '@/lib/useSession';
 import { signOut } from '@/lib/authActions';
 import { SkeletonPage } from '@/components/ui';
@@ -26,7 +27,30 @@ const MoreScreen = lazy(() => import('@/screens/MoreScreen').then((module) => ({
 const ProfileScreen = lazy(() => import('@/screens/ProfileScreen').then((module) => ({ default: module.ProfileScreen })));
 const NotificationsScreen = lazy(() => import('@/screens/NotificationsScreen').then((module) => ({ default: module.NotificationsScreen })));
 const MessagesScreen = lazy(() => import('@/screens/MessagesScreen').then((module) => ({ default: module.MessagesScreen })));
-const MapScreen = lazy(() => import('@/screens/MapScreen').then((module) => ({ default: module.MapScreen })));
+const MAP_CHUNK_RELOAD_KEY = 'sifau-map-chunk-reload';
+const MapScreen = lazy(() => import('@/screens/MapScreen')
+  .then((module) => {
+    // Se houve uma recarga por chunk desatualizado, a versão nova abriu: remove
+    // a trava para que uma futura publicação possa usar a mesma recuperação.
+    try { window.sessionStorage.removeItem(MAP_CHUNK_RELOAD_KEY); } catch { /* armazenamento opcional */ }
+    return { default: module.MapScreen };
+  })
+  .catch((error: unknown) => {
+    const detalhe = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    const falhaDeChunk = /failed to fetch dynamically imported module|importing a module script failed|chunkloaderror|loading chunk .* failed/i.test(detalhe);
+    if (falhaDeChunk) {
+      try {
+        if (window.sessionStorage.getItem(MAP_CHUNK_RELOAD_KEY) !== '1') {
+          window.sessionStorage.setItem(MAP_CHUNK_RELOAD_KEY, '1');
+          // Após uma publicação, o shell pode continuar apontando para o nome
+          // antigo do chunk do mapa. Atualizar o documento busca os nomes novos.
+          window.location.reload();
+          return new Promise<{ default: typeof import('@/screens/MapScreen').MapScreen }>(() => undefined);
+        }
+      } catch { /* segue para a recuperação visual do mapa */ }
+    }
+    throw error;
+  }));
 const DocumentsScreen = lazy(() => import('@/screens/DocumentsScreen').then((module) => ({ default: module.DocumentsScreen })));
 const AdminScreen = lazy(() => import('@/screens/AdminScreen').then((module) => ({ default: module.AdminScreen })));
 
@@ -372,7 +396,7 @@ function App() {
       case 'messages':
         return <MessagesScreen fiscal={fiscal} />;
       case 'map':
-        return <MapScreen />;
+        return <MapScreenBoundary onReturn={() => setScreen('home')}><MapScreen /></MapScreenBoundary>;
       case 'documents':
         return <DocumentsScreen fiscal={fiscal} />;
       case 'admin':

@@ -1,0 +1,139 @@
+/* --------------------------------------------------------------------------
+   Layout amplo para tablets e desktops
+   --------------------------------------------------------------------------
+   Mantém o layout compacto no telefone. A partir de 768px, usa a largura
+   disponível com navegação lateral e áreas de conteúdo mais confortáveis.
+*/
+@media (min-width: 768px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-rows: 76px minmax(0, 1fr);
+    width: min(100%, 1440px);
+    max-width: 1440px;
+    min-height: 100vh;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-inline: clamp(24px, 4vw, 56px);
+  }
+
+  .main-content {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 32px clamp(24px, 4vw, 56px) calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .main-content > :not(.admin-screen) {
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+
+  .bottom-nav {
+    position: sticky;
+    top: 76px;
+    bottom: auto;
+    left: auto;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    transform: none;
+    width: 84px;
+    height: calc(100dvh - 76px);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 8px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: 0;
+    border-right: 1px solid var(--borda);
+    backdrop-filter: none;
+  }
+
+  .bottom-nav button {
+    width: 100%;
+    min-height: 68px;
+    flex: 0 0 auto;
+    gap: 7px;
+    font-size: 10px;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .metric-card {
+    padding: 16px;
+    column-gap: 10px;
+  }
+
+  .metric-card span { font-size: 12px; }
+  .metric-card b { font-size: 25px; }
+
+  .occurrence-list,
+  .inspection-list,
+  .order-list,
+  .user-list,
+  .audit-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+  }
+
+  .detail-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .leaflet-map { height: min(62vh, 680px); min-height: 440px; }
+  .message-page-card { padding: 18px; }
+  .message-page-history { max-height: min(64vh, 760px); }
+  .message-page-bubble { max-width: min(78%, 680px); padding: 13px 16px; }
+
+  .map-error-boundary {
+    max-width: 760px;
+    margin: 48px auto;
+    padding: 32px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .app-shell { grid-template-columns: 96px minmax(0, 1fr); }
+  .bottom-nav { width: 96px; padding-inline: 10px; }
+  .bottom-nav button { min-height: 74px; font-size: 11px; }
+  .main-content { padding-top: 42px; }
+  .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 768px) and (max-width: 1000px) {
+  .main-content { padding-inline: 24px; }
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .occurrence-list,
+  .inspection-list,
+  .order-list,
+  .user-list,
+  .audit-list { grid-template-columns: 1fr; }
+}
+
+.map-error-boundary {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 560px;
+  margin: 28px auto;
+  padding: 24px;
+  color: var(--texto-forte);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-g);
+  box-shadow: 0 8px 24px var(--sombra-sutil);
+}
+
+.map-error-boundary > svg { color: var(--amarelo-texto); }
+.map-error-boundary h2 { margin: 0 0 7px; font-family: var(--fonte-titulo); font-size: 20px; }
+.map-error-boundary p { margin: 0; color: var(--texto-medio); font-size: 14px; line-height: 1.6; }
+.map-error-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.map-error-actions button { min-height: 44px; }
