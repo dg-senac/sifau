@@ -1,8 +1,7 @@
 /* SIFAU — Tema escuro e página de privacidade.
 
-   Carregado por ÚLTIMO: `:root[data-tema="escuro"]` e as regras da
-   política de privacidade precisam vencer as dos arquivos anteriores.
-   Extraído de index.css (linhas 687–745); a ordem de carregamento está em
+   Carregado após os estilos de base para que os tokens escuros prevaleçam.
+   As folhas de layout amplo e movimento vêm depois; a ordem está em
    src/index.css e não deve ser alterada sem revisar a cascata. */
 
 /* Política de privacidade (página pública, #/privacidade). Larga o suficiente

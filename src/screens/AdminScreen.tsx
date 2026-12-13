@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, BarChart3, CheckCircle, Download, FileText, LogOut, RefreshCw,
-  Search, ShieldCheck, UserPlus, Users, XCircle,
+  Info, Search, ShieldCheck, UserPlus, Users, XCircle,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { baixarArquivo, carregarPaginas, gerarArquivoRelatorio, type FormatoRelatorio } from '@/lib/relatorios';
@@ -185,9 +185,9 @@ export function AdminScreen() {
         <>
         <AdminStats stats={stats} />
 
-        <div className="info-message" role="note">
-          Área administrativa: gestão da equipe. As contas são criadas por você aqui — quem entra já
-          está ativo. A distribuição de trabalho está desativada; cada usuário cuida dos próprios registros.
+        <div className="admin-context-note" role="note">
+          <Info size={17} aria-hidden="true" />
+          <p><b>Gestão da equipe</b>Contas novas começam ativas. Cada fiscal acompanha os próprios registros; não há distribuição automática de trabalho.</p>
         </div>
 
         <div className="admin-filters">
@@ -244,8 +244,6 @@ export function AdminScreen() {
               <FiscalCard
                 key={fiscal.id}
                 fiscal={fiscal}
-                selected={selectedFiscal?.id === fiscal.id}
-                onSelect={() => setSelectedFiscal(fiscal)}
                 onToggleActive={() => void setFiscalActive(fiscal, !fiscal.ativo)}
                 onOpenChat={() => { setSelectedFiscal(fiscal); setShowChat(true); }}
                 onBan={() => { setSelectedFiscal(fiscal); setShowBanModal(true); }}

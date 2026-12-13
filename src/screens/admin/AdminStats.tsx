@@ -11,49 +11,44 @@ export function AdminStats({ stats }: {
   return (
     <div className="admin-stats">
       <div className="stat-card">
-        <Users size={24} />
-        <div><strong>{stats.total}</strong><span>Total Fiscais</span></div>
+        <span className="stat-icon" aria-hidden="true"><Users size={21} /></span>
+        <div><strong>{stats.total}</strong><span>Total de fiscais</span></div>
       </div>
       <div className="stat-card online">
-        <CheckCircle size={24} />
-        <div><strong>{stats.online}</strong><span>Online Agora</span></div>
+        <span className="stat-icon" aria-hidden="true"><CheckCircle size={21} /></span>
+        <div><strong>{stats.online}</strong><span>Online agora</span></div>
       </div>
       <div className="stat-card offline">
-        <XCircle size={24} />
+        <span className="stat-icon" aria-hidden="true"><XCircle size={21} /></span>
         <div><strong>{stats.offline}</strong><span>Offline</span></div>
       </div>
       <div className="stat-card banned">
-        <Ban size={24} />
+        <span className="stat-icon" aria-hidden="true"><Ban size={21} /></span>
         <div><strong>{stats.banned}</strong><span>Banidos</span></div>
       </div>
       <div className="stat-card">
-        <Activity size={24} />
-        <div><strong>{stats.total_occurrences}</strong><span>Total Ocorrências</span></div>
+        <span className="stat-icon" aria-hidden="true"><Activity size={21} /></span>
+        <div><strong>{stats.total_occurrences}</strong><span>Total de ocorrências</span></div>
       </div>
       <div className="stat-card success">
-        <BarChart3 size={24} />
-        <div><strong>{stats.resolved_today}</strong><span>Resolvidas Hoje</span></div>
+        <span className="stat-icon" aria-hidden="true"><BarChart3 size={21} /></span>
+        <div><strong>{stats.resolved_today}</strong><span>Resolvidas hoje</span></div>
       </div>
     </div>
   );
 }
 
 /** Um fiscal na lista: situação, contagens e ações rápidas. */
-export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenChat, onBan, onUnban }: {
+export function FiscalCard({ fiscal, onToggleActive, onOpenChat, onBan, onUnban }: {
   fiscal: FiscalWithStatus;
-  selected: boolean;
-  onSelect: () => void;
   onToggleActive: () => void;
   onOpenChat: () => void;
   onBan: () => void;
   onUnban: () => void;
 }) {
   return (
-    <div
-      className={`fiscal-card ${selected ? 'selected' : ''} ${fiscal.is_banned ? 'banned' : ''}`}
-      onClick={onSelect}
-    >
-      <div className="fiscal-avatar">
+    <article className={`fiscal-card ${fiscal.is_banned ? 'banned' : ''}`}>
+      <div className="fiscal-avatar" aria-hidden="true">
         {fiscal.nome.charAt(0)}
         <span className={`status-indicator ${fiscal.is_online ? 'online' : 'offline'}`} />
       </div>
@@ -105,41 +100,45 @@ export function FiscalCard({ fiscal, selected, onSelect, onToggleActive, onOpenC
       </div>
       <div className="fiscal-actions">
         <button
-          onClick={(event) => { event.stopPropagation(); void onToggleActive(); }}
+          onClick={() => void onToggleActive()}
           className={`action-button ${fiscal.ativo ? 'ban' : 'unban'}`}
           title={fiscal.ativo ? 'Suspender acesso' : 'Reativar acesso'}
           aria-label={fiscal.ativo ? `Suspender acesso de ${fiscal.nome}` : `Reativar acesso de ${fiscal.nome}`}
         >
-          {fiscal.ativo ? <UserX size={18} /> : <UserCheck size={18} />}
+          {fiscal.ativo ? <UserX size={17} aria-hidden="true" /> : <UserCheck size={17} aria-hidden="true" />}
+          <span>{fiscal.ativo ? 'Suspender' : 'Reativar'}</span>
         </button>
         <button
-          onClick={(event) => { event.stopPropagation(); onOpenChat(); }}
+          onClick={onOpenChat}
           className="action-button chat"
           title="Enviar mensagem"
           aria-label={`Enviar mensagem para ${fiscal.nome}`}
         >
-          <MessageSquare size={18} />
+          <MessageSquare size={17} aria-hidden="true" />
+          <span>Mensagem</span>
         </button>
         {fiscal.is_banned ? (
           <button
-            onClick={(event) => { event.stopPropagation(); void onUnban(); }}
+            onClick={() => void onUnban()}
             className="action-button unban"
             title="Desbanir"
             aria-label={`Desbanir ${fiscal.nome}`}
           >
-            <CheckCircle size={18} />
+            <CheckCircle size={17} aria-hidden="true" />
+            <span>Desbanir</span>
           </button>
         ) : (
           <button
-            onClick={(event) => { event.stopPropagation(); onBan(); }}
+            onClick={onBan}
             className="action-button ban"
             title="Banir usuário"
             aria-label={`Banir ${fiscal.nome}`}
           >
-            <Ban size={18} />
+            <Ban size={17} aria-hidden="true" />
+            <span>Banir</span>
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }
