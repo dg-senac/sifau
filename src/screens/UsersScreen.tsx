@@ -3,6 +3,7 @@ import { AlertCircle, Search, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Fiscal } from '@/lib/types';
 import { EmptyState, PageTitle, SkeletonList } from '@/components/ui';
+import { FiscalAvatar } from '@/components/FiscalAvatar';
 
 export function UsersScreen({ currentFiscal }: { currentFiscal: Fiscal | null }) {
   const [users, setUsers] = useState<Fiscal[]>([]);
@@ -57,7 +58,7 @@ export function UsersScreen({ currentFiscal }: { currentFiscal: Fiscal | null })
         <div className="user-list">
           {filtered.map((user) => (
             <article className="user-card" key={user.id}>
-              <div className="avatar">{user.nome.charAt(0)}</div>
+              <FiscalAvatar fiscal={user} />
               <div className="user-info">
                 <b>
                   {user.nome}

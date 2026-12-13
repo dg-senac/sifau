@@ -110,6 +110,27 @@
   .conta-info b { font-size: 16px; }
 }
 
+.foto-crop-backdrop { position: fixed; z-index: 1300; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 18px; background: var(--veu-modal); animation: demo-fade .16s ease both; }
+.foto-crop-modal { width: min(100%, 440px); max-height: min(94dvh, 760px); overflow-y: auto; padding: 20px; border: 1px solid var(--borda); border-radius: 20px; background: var(--superficie); color: var(--texto); box-shadow: 0 24px 64px var(--sombra-flutuante); outline: none; }
+.foto-crop-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.foto-crop-header h2 { margin: 4px 0 0; color: var(--texto-forte); font: 600 21px/1.25 var(--fonte-titulo); }
+.foto-crop-instrucao { display: flex; align-items: flex-start; gap: 8px; margin: 13px 0 16px; color: var(--texto-medio); font-size: 12px; line-height: 1.5; }
+.foto-crop-instrucao svg { flex: 0 0 auto; margin-top: 1px; color: var(--azul); }
+.foto-crop-viewport { position: relative; width: min(100%, 256px); aspect-ratio: 1; overflow: hidden; margin: 0 auto; border-radius: 50%; background: var(--rebaixado); touch-action: none; cursor: grab; user-select: none; }
+.foto-crop-viewport:active { cursor: grabbing; }
+.foto-crop-viewport img { position: absolute; max-width: none; pointer-events: none; user-select: none; transform: translate(-50%, -50%); }
+.foto-crop-outline { position: absolute; inset: 0; border: 2px solid color-mix(in srgb, var(--superficie) 76%, transparent); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 1px var(--sombra-destaque); }
+.foto-crop-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: var(--texto-tenue); font-size: 12px; }
+.foto-crop-zoom { display: grid; grid-template-columns: auto minmax(0, 1fr) 48px; align-items: center; gap: 11px; margin: 18px 0 8px; color: var(--texto-medio); font-size: 12px; font-weight: 700; }
+.foto-crop-zoom input { width: 100%; accent-color: var(--azul); }
+.foto-crop-zoom span { color: var(--azul-texto); text-align: right; font-variant-numeric: tabular-nums; }
+.foto-crop-note { margin: 8px 0 0; color: var(--texto-tenue); font-size: 11px; line-height: 1.5; text-align: center; }
+.foto-crop-error { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--vermelho-fundo); color: var(--vermelho-texto); font-size: 12px; line-height: 1.5; }
+.foto-crop-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.foto-crop-actions button { min-width: 112px; }
+@media (max-width: 420px) { .foto-crop-modal { padding: 16px; border-radius: 17px; } .foto-crop-actions button { flex: 1; min-width: 0; } }
+@media (prefers-reduced-motion: reduce) { .foto-crop-backdrop { animation: none; } }
+
 .more-list { display: grid; gap: 9px; margin-bottom: 20px; }
 .more-item { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; padding: 13px; text-align: left; }
 .more-icon { width: 37px; height: 37px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; background: var(--azul-fundo); color: var(--azul-texto); }
@@ -387,6 +408,8 @@
 .fiscal-card:hover { transform: translateY(-2px); border-color: var(--borda-azul-hover); box-shadow: 0 12px 24px var(--sombra-hover); }
 .fiscal-card.banned { opacity: .78; }
 .fiscal-avatar { grid-area: avatar; position: relative; width: 50px; height: 50px; display: grid; place-items: center; border: 1px solid var(--borda-azul); border-radius: 15px; background: var(--azul-fundo); color: var(--azul); font: 700 20px var(--fonte-titulo); }
+.fiscal-avatar .fiscal-avatar-foto { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; flex: 1; border: 0; border-radius: 50%; }
+.fiscal-avatar .status-indicator { z-index: 1; }
 .fiscal-info { grid-area: info; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .fiscal-header { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .fiscal-header h3 { min-width: 0; margin: 0; color: var(--texto-forte); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
