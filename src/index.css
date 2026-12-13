@@ -5,10 +5,12 @@
    painel, modais e tema escuro). Aqui ele é só a ORDEM de carregamento —
    e a ordem é parte do contrato:
 
-     1. base          tokens, base e componentes da área do fiscal
-     2. admin         painel (o ajuste para 520px vence o layout de mesa)
-     3. campo         toque/celular (o tema escuro precisa vencer estas)
-     4. tema-escuro   `:root[data-tema="escuro"]` e privacidade, por último
+     1. base          tokens e componentes compartilhados
+     2. admin         apresentação do painel administrativo
+     3. campo         ajustes de toque e telas estreitas
+     4. tema-escuro   tokens do tema e privacidade
+     5. tablet        navegação lateral e layout amplo
+     6. motion        transições globais, respeitando movimento reduzido
 
    `@import` de arquivo local é resolvido pelo Vite no build (um único CSS no
    pacote) e não bloqueia a primeira pintura como o `@import` do Google Fonts
@@ -20,3 +22,4 @@
 @import './styles/campo.css';
 @import './styles/tema-escuro.css';
 @import './styles/tablet.css';
+@import './styles/motion.css';

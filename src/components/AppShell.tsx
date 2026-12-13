@@ -52,7 +52,7 @@ export function AppShell({
   return (
     <div className="app-shell">
       <header className="topbar">
-        <button className="icon-button topbar-menu-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu">
+        <button className="icon-button topbar-menu-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-expanded={menuOpen} aria-controls="app-drawer">
           <MenuIcon size={22} />
         </button>
         <div className="brand">
@@ -76,7 +76,9 @@ export function AppShell({
       <main className="main-content">
         {isAdmin && <div className="admin-scope-banner" role="note"><ShieldCheck size={18} aria-hidden="true" /><span><b>Modo administrador</b>Você pode consultar registros gerais. As contas comuns acessam somente seus próprios dados.</span></div>}
         <SyncBanner />
-        {children}
+        <div className="screen-transition" key={screen}>
+          {children}
+        </div>
       </main>
 
       <nav className="bottom-nav">
@@ -97,7 +99,7 @@ export function AppShell({
 
       {menuOpen && (
         <div className="drawer-backdrop" onClick={() => setMenuOpen(false)}>
-          <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+          <aside className="drawer" id="app-drawer" aria-label="Navegação principal" onClick={(e) => e.stopPropagation()}>
             <div className="drawer-header">
               <div className="brand-mark large">
                 <SifauSimbolo tamanho={26} />

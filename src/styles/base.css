@@ -221,6 +221,9 @@ button.anexo-erro { cursor: pointer; color: var(--vermelho); }
 .stat-item strong { font-family: var(--fonte-titulo); font-size: 18px; color: var(--texto-forte); }
 .stat-item span { font-size: 10px; color: var(--texto-tenue); }
 .history-filters { display: grid; gap: 10px; }
+.stat-card { background: var(--superficie); padding: 20px; border-radius: var(--raio-g); border: 1px solid var(--borda); display: flex; align-items: center; gap: 16px; }
+.stat-card strong { display: block; font-family: var(--fonte-titulo); font-size: 28px; color: var(--azul-profundo); }
+.stat-card span { color: var(--texto-tenue); font-size: 12px; }
 .filter-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
 .filter-buttons button { min-height: var(--alvo); padding: 0 10px; border-radius: 7px; font-size: 10px; font-weight: 700; color: var(--texto-tenue); background: var(--rebaixado); border: 0; }
 .filter-buttons button.active { color: var(--azul); background: var(--superficie); box-shadow: 0 2px 6px var(--sombra-sutil); }
@@ -297,88 +300,3 @@ button.anexo-erro { cursor: pointer; color: var(--vermelho); }
 .type-badge { background: var(--azul-fundo); color: var(--azul-texto); padding: 3px 6px; border-radius: 4px; font-weight: 700; }
 .modal-actions { display: flex; gap: 4px; }
 .rotate-45 { transform: rotate(45deg); }
-
-/* Admin Screen Styles */
-.admin-screen { min-height: 100vh; background: var(--fundo); padding: 20px; max-width: 1400px; margin: 0 auto; }
-.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; background: var(--superficie); padding: 20px; border-radius: 16px; border: 1px solid var(--borda); }
-.admin-brand { display: flex; align-items: center; gap: 12px; }
-.admin-brand h1 { margin: 0; font-family: var(--fonte-titulo); font-size: 24px; color: var(--azul-profundo); }
-.admin-brand p { margin: 4px 0 0; color: var(--texto-tenue); font-size: 12px; }
-.admin-actions { display: flex; gap: 8px; }
-.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-.stat-card { background: var(--superficie); padding: 20px; border-radius: var(--raio-g); border: 1px solid var(--borda); display: flex; align-items: center; gap: 16px; }
-.stat-card.online { border-color: var(--verde-borda); background: var(--verde-fundo); }
-.stat-card.offline { border-color: var(--vermelho-borda); background: var(--vermelho-fundo); }
-.stat-card.banned { border-color: var(--vermelho-borda); background: var(--vermelho-fundo); }
-.stat-card.success { border-color: var(--verde-borda); background: var(--verde-fundo); }
-.stat-card strong { display: block; font-family: var(--fonte-titulo); font-size: 28px; color: var(--azul-profundo); }
-.stat-card span { color: var(--texto-tenue); font-size: 12px; }
-.admin-filters { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
-.admin-filters .search-box { flex: 1; min-width: 300px; }
-.filter-buttons { display: flex; gap: 8px; }
-.filter-buttons button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto-tenue); font-size: 12px; font-weight: 600; cursor: pointer; }
-.filter-buttons button.active { background: var(--azul-acao); color: var(--texto-inverso); border-color: var(--azul); }
-.filter-buttons button:hover:not(.active) { background: var(--fundo); }
-.fiscal-list { display: grid; gap: 12px; }
-.fiscal-card { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); padding: 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; cursor: pointer; transition: all 0.2s; }
-.fiscal-card:hover { border-color: var(--borda-azul-hover); box-shadow: 0 4px 12px var(--sombra-hover); }
-.fiscal-card.selected { border-color: var(--azul); background: var(--azul-tenue); }
-.fiscal-card.banned { opacity: 0.6; }
-.fiscal-avatar { width: 48px; height: 48px; border-radius: 12px; background: var(--azul-fundo); color: var(--azul); display: grid; place-items: center; font-family: var(--fonte-titulo); font-weight: 700; font-size: 18px; position: relative; }
-.status-indicator { position: absolute; bottom: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--superficie); }
-.status-indicator.online { background: var(--verde); }
-.status-indicator.offline { background: var(--borda-media); }
-.fiscal-info { display: flex; flex-direction: column; gap: 4px; }
-.fiscal-header { display: flex; align-items: center; gap: 8px; }
-.fiscal-header h3 { margin: 0; font-size: 14px; color: var(--azul-profundo); }
-.ban-icon { color: var(--vermelho); }
-.fiscal-email { color: var(--texto-tenue); font-size: 12px; }
-.fiscal-details { display: flex; gap: 8px; flex-wrap: wrap; }
-.fiscal-bairro { background: var(--rebaixado); color: var(--texto-suave); padding: 2px 8px; border-radius: 4px; font-size: 10px; }
-.fiscal-especialidade { background: var(--azul-fundo); color: var(--azul-texto); padding: 2px 8px; border-radius: 4px; font-size: 10px; }
-.fiscal-stats { display: flex; gap: 12px; color: var(--texto-tenue); font-size: 11px; }
-.fiscal-status { display: flex; flex-direction: column; gap: 6px; }
-.status-badge { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
-.status-badge.online { background: var(--verde-fundo); color: var(--verde-texto); }
-.status-badge.offline { background: var(--fundo); color: var(--texto-tenue); }
-.location-badge { display: flex; align-items: center; gap: 4px; color: var(--azul-texto); font-size: 10px; }
-.battery-badge { color: var(--texto-tenue); font-size: 10px; }
-.last-seen { display: flex; align-items: center; gap: 4px; color: var(--texto-tenue); font-size: 10px; }
-.fiscal-actions { display: flex; gap: 8px; }
-.action-button { width: var(--alvo); height: var(--alvo); border-radius: 8px; display: grid; place-items: center; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto-tenue); cursor: pointer; transition: all 0.2s; }
-.action-button:hover { background: var(--fundo); }
-.action-button.chat { color: var(--azul-texto); border-color: var(--borda-azul); }
-.action-button.chat:hover { background: var(--azul-fundo); }
-.action-button.ban { color: var(--vermelho); border-color: var(--amarelo-borda); }
-.action-button.ban:hover { background: var(--vermelho-fundo); }
-.action-button.unban { color: var(--verde); border-color: var(--verde-borda); }
-.action-button.unban:hover { background: var(--verde-fundo); }
-
-/* ---------------------------------------------------------------------------
-   Painel administrativo — ajuste para a largura real do aplicativo
-   ---------------------------------------------------------------------------
-   O painel é renderizado dentro do `main` do AppShell, que já tem 18px de
-   preenchimento e no máximo 520px de largura. As medidas acima vinham de um
-   layout de mesa (20px extra de padding, `min-height: 100vh` e
-   `max-width: 1400px`): num celular de 360px sobravam ~280px de largura útil,
-   a busca exigia 300px e a linha inteira passava a rolar de lado, com o cartão
-   do fiscal estourando a tela. Estas regras vêm depois, e por isso vencem.
-   --------------------------------------------------------------------------- */
-.admin-screen { min-height: 0; background: none; max-width: none; margin: 0; padding: 0; }
-.admin-header { flex-wrap: wrap; gap: 12px; padding: 15px; margin-bottom: 14px; }
-.admin-brand h1 { font-size: 19px; line-height: 1.15; }
-.admin-actions { gap: 6px; }
-.admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-.stat-card { padding: 13px 14px; gap: 11px; }
-.stat-card strong { font-size: 23px; }
-.admin-filters { gap: 10px; margin-bottom: 14px; }
-.admin-filters .search-box { flex: 1 1 100%; min-width: 0; margin-bottom: 0; }
-.filter-buttons { flex: 1 1 100%; }
-.filter-buttons button { flex: 1; padding: 8px 10px; }
-.admin-triage { margin: 0 0 14px; padding: 14px; }
-.admin-triage-heading { gap: 8px; }
-.admin-triage-card { gap: 10px; padding: 11px; flex-wrap: wrap; }
-.fiscal-list { gap: 10px; }
-.fiscal-card { grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; padding: 13px; align-items: start; }
-.fiscal-info { min-width: 0; }
-.fiscal-email { overflow-wrap: anywhere; }
