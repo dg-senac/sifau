@@ -49,12 +49,13 @@ export function AdminScreen() {
   // Filtro local: os dados já vieram agregados do banco.
   const filteredFiscais = useMemo(() => {
     let filtrados = fiscais;
-    const busca = searchTerm.toLowerCase();
+    const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const busca = normalizar(searchTerm.trim());
     if (busca) {
       filtrados = filtrados.filter((fiscal) =>
-        fiscal.nome.toLowerCase().includes(busca) ||
-        fiscal.email.toLowerCase().includes(busca) ||
-        fiscal.bairro.toLowerCase().includes(busca),
+        normalizar(fiscal.nome).includes(busca) ||
+        normalizar(fiscal.email).includes(busca) ||
+        normalizar(fiscal.bairro).includes(busca),
       );
     }
     if (statusFilter === 'online') filtrados = filtrados.filter((fiscal) => fiscal.is_online);
@@ -220,11 +221,23 @@ export function AdminScreen() {
           </div>
         </div>
 
+        <div className="admin-results-summary" aria-live="polite">
+          {filteredFiscais.length} {filteredFiscais.length === 1 ? 'fiscal encontrado' : 'fiscais encontrados'}
+        </div>
+
         <div className="fiscal-list">
           {filteredFiscais.length === 0 ? (
             <div className="empty-state">
-              <Search size={48} aria-hidden="true" />
-              <p>Nenhum fiscal encontrado</p>
+              <Search size={40} aria-hidden="true" />
+              <p>{searchTerm.trim() || statusFilter !== 'all' ? 'Nenhum fiscal corresponde a esses filtros' : 'Nenhum fiscal cadastrado'}</p>
+              {(searchTerm.trim() || statusFilter !== 'all') && (
+                <button
+                  className="ghost-button admin-clear-filters"
+                  onClick={() => { setSearchTerm(''); setStatusFilter('all'); }}
+                >
+                  Limpar busca e filtros
+                </button>
+              )}
             </div>
           ) : (
             filteredFiscais.map((fiscal) => (
