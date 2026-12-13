@@ -116,4 +116,4 @@ novo, redefina a senha em **Authentication → Users** e apague o registro depoi
   `emitida_em` das ordens de serviço. Registros criados antes da data de corte do
   período não aparecem — troque o período para 12 meses e confira.
 - **Erro ao aplicar o SQL:** guarde a mensagem completa. O roteiro de aplicação
-  do banco continua em [`supabase/ROTEIRO_APLICACAO.md`](supabase/ROTEIRO_APLICACAO.md).
+  do banco continua em [`ROTEIRO_APLICACAO.md`](../../supabase/ROTEIRO_APLICACAO.md).
