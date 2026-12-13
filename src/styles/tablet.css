@@ -4,6 +4,12 @@
    Mantém o layout compacto no telefone. A partir de 768px, usa a largura
    disponível com navegação lateral e áreas de conteúdo mais confortáveis.
 */
+/* Celular e tablet já têm navegação principal por abas/rail; evita duplicar
+   o acesso ao drawer no topo. Em desktop amplo, o atalho continua disponível. */
+@media (max-width: 1000px) {
+  .topbar-menu-button { display: none; }
+}
+
 @media (min-width: 768px) {
   .app-shell {
     display: grid;

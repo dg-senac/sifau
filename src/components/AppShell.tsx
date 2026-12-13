@@ -52,7 +52,7 @@ export function AppShell({
   return (
     <div className="app-shell">
       <header className="topbar">
-        <button className="icon-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu">
+        <button className="icon-button topbar-menu-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu">
           <MenuIcon size={22} />
         </button>
         <div className="brand">

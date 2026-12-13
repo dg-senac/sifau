@@ -8,6 +8,8 @@
 
 .fiscal-status { grid-column: 2; }
 .fiscal-actions { grid-column: 2; justify-content: flex-end; }
+.admin-results-summary { margin: 0 0 8px; color: var(--texto-tenue); font-size: 12px; font-variant-numeric: tabular-nums; }
+.admin-clear-filters { margin-top: 6px; }
 
 /* Modal Styles */
 .modal-overlay { position: fixed; inset: 0; background: var(--veu-modal); display: grid; place-items: center; z-index: 100; }
