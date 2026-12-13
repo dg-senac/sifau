@@ -3,6 +3,7 @@ import {
   MessageSquare, UserCheck, Users, UserX, XCircle,
 } from 'lucide-react';
 import type { FiscalWithStatus } from './useAdminData';
+import { FiscalAvatar } from '@/components/FiscalAvatar';
 
 /** Cartões de resumo do topo do painel. */
 export function AdminStats({ stats }: {
@@ -49,7 +50,7 @@ export function FiscalCard({ fiscal, onToggleActive, onOpenChat, onBan, onUnban 
   return (
     <article className={`fiscal-card ${fiscal.is_banned ? 'banned' : ''}`}>
       <div className="fiscal-avatar" aria-hidden="true">
-        {fiscal.nome.charAt(0)}
+        <FiscalAvatar fiscal={fiscal} className="fiscal-avatar-foto" />
         <span className={`status-indicator ${fiscal.is_online ? 'online' : 'offline'}`} />
       </div>
       <div className="fiscal-info">

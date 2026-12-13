@@ -968,8 +968,8 @@ DROP FUNCTION IF EXISTS public.get_fiscal_directory();
 
 CREATE OR REPLACE FUNCTION public.get_fiscal_directory()
 RETURNS TABLE (
-  id uuid, nome text, bairro text, especialidade text, ativo boolean,
-  email text, created_at timestamptz, last_seen timestamptz
+  id uuid, nome text, bairro text, especialidade text, foto_perfil text,
+  ativo boolean, email text, created_at timestamptz, last_seen timestamptz
 )
 LANGUAGE plpgsql
 STABLE
@@ -982,7 +982,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-    SELECT f.id, f.nome, f.bairro, f.especialidade, f.ativo,
+    SELECT f.id, f.nome, f.bairro, f.especialidade, f.foto_perfil, f.ativo,
            CASE WHEN public.is_admin() THEN f.email END,
            f.created_at,
            GREATEST(
@@ -2346,6 +2346,11 @@ CREATE POLICY anexos_storage_select ON storage.objects FOR SELECT TO authenticat
       -- permite ao fiscal abrir o anexo que a administração enviou, sem abrir a
       -- pasta do administrador para mais nada.
       OR public.can_read_message_attachment(name)
+      OR (
+        public.is_active_fiscal()
+        AND (storage.foldername(name))[2] = 'perfil'
+        AND name = (storage.foldername(name))[1] || '/perfil/foto-perfil.jpg'
+      )
     )
   );
 

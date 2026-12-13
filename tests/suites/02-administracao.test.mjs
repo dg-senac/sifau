@@ -123,12 +123,16 @@ export default {
       t.eq(rows[0], { fiscal_registrou: IDS.active, fiscal_designado: null, status: 'Aberta' });
     });
 
-    await t.test('diretório de fiscais não expõe dados sensíveis ao fiscal comum', async () => {
+    await t.test('diretório de fiscais compartilha o caminho do retrato sem expor dados sensíveis', async () => {
+      const caminho = `${IDS.active}/perfil/foto-perfil.jpg`;
+      await db.owner('UPDATE public.fiscais SET foto_perfil=$1 WHERE id=$2', [caminho, IDS.active]);
       await db.as(IDS.active, 'authenticated', async () => {
         const { rows } = await db.query(`SELECT * FROM public.get_fiscal_directory()`);
         t.ok(rows.length >= 1, 'diretório retornou registros');
         const columns = Object.keys(rows[0]);
         t.ok(columns.includes('nome'), 'diretório inclui o nome');
+        t.ok(columns.includes('foto_perfil'), 'diretório inclui o caminho do retrato');
+        t.eq(rows.find((linha) => linha.id === IDS.active)?.foto_perfil, caminho, 'caminho visível para a equipe');
         // O e-mail agora faz parte do contrato — mas só chega ao administrador
         // (o RPC filtra as colunas por `is_admin()`), e o valor vem nulo para
         // os demais. É o que permite o painel mostrar a conta inteira.

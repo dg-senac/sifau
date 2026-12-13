@@ -12,7 +12,10 @@ export default {
       const os = (await as(ator, `INSERT INTO public.ordens_servico(numero,origem,requerente,fiscal_abertura,ocorrencia_id,descricao,endereco,prazo_resposta)
         VALUES ($1,'Denúncia','Pessoa',$2,$3,'Descrição da OS','Rua Um',now()) RETURNING *`, [`OS-${ator}`, ator, occ])).rows[0];
       const path = `${ator}/2026/10/prova-privada.pdf`;
+      const avatarPath = `${ator}/perfil/foto-perfil.jpg`;
       await as(ator, "INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('sifau-anexos',$1,$2)", [path, ator]);
+      await as(ator, "INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('sifau-anexos',$1,$2)", [avatarPath, ator]);
+      await db.owner('UPDATE public.fiscais SET foto_perfil=$1 WHERE id=$2', [avatarPath, ator]);
       const doc = (await as(ator, `INSERT INTO public.documentos(fiscal_id,ocorrencia_id,tipo_documento,arquivo_path)
         VALUES ($1,$2,'documento',$3) RETURNING id`, [ator, occ, path])).rows[0].id;
       await as(ator, "INSERT INTO public.anexos(fiscal_id,ocorrencia_id,tipo,storage_path) VALUES ($1,$2,'documento',$3)", [ator, occ, path]);
@@ -21,7 +24,7 @@ export default {
         VALUES ($1,$2,now(),-8,-34,'Laudo da própria conta','Orientação',ARRAY[$3])`, [occ, ator, path]);
       await as(ator, `INSERT INTO public.autos_infracao(ocorrencia_id,tipo_infracao,artigo_legal,valor_base,valor_multa,motivo,autuado_nome,autuado_documento,ciencia,vencimento)
         VALUES ($1,'Teste','Artigo',10,10,'Motivo','Pessoa','Documento','Ausente','2027-01-01')`, [occ]);
-      casos[ator] = { occ, os, path, doc };
+      casos[ator] = { occ, os, path, avatarPath, doc };
     }
     // Reproduz o dado legado sem usar atribuição (desativada na API).
     await db.owner('UPDATE public.ocorrencias SET fiscal_designado=$1 WHERE id=$2', [IDS.other, casos[IDS.admin].occ]);
@@ -70,6 +73,21 @@ export default {
         await t.denies(() => as(ator, "INSERT INTO public.documentos(fiscal_id,ordem_servico_id,tipo_documento,arquivo_path) VALUES ($1,$2,'documento',$3)", [ator, casos[IDS.admin].os.id, `${ator}/2026/10/intrusao.pdf`]));
       }
     });
+    await t.test('retratos de perfil são visíveis à equipe ativa, mas os demais arquivos continuam privados', async () => {
+      for (const ator of [IDS.active, IDS.other]) {
+        for (const dono of pessoas) {
+          t.eq((await as(ator, 'SELECT name FROM storage.objects WHERE name=$1', [casos[dono].avatarPath])).rows.length, 1,
+            `retrato de ${dono} visível para ${ator}`);
+        }
+        t.eq((await as(ator, 'SELECT name FROM storage.objects WHERE name=$1', [casos[IDS.admin].path])).rows.length, 0,
+          'foto de campo do administrador continua privada');
+      }
+      t.eq((await as(IDS.suspended, 'SELECT name FROM storage.objects WHERE name=$1', [casos[IDS.active].avatarPath])).rows.length, 0,
+        'conta suspensa não lê retratos compartilhados');
+      t.eq((await as(IDS.admin, "SELECT count(*)::int AS n FROM storage.objects WHERE name LIKE '%/perfil/foto-perfil.jpg'")).rows[0].n, 3,
+        'administração lê todos os retratos');
+    });
+
     await t.test('anexos de conversa continuam acessíveis só ao destinatário e administrador', async () => {
       const path = `${IDS.admin}/2026/10/mensagem.pdf`;
       await as(IDS.admin, "INSERT INTO storage.objects(bucket_id,name,owner) VALUES ('sifau-anexos',$1,$2)", [path, IDS.admin]);
@@ -92,6 +110,15 @@ export default {
     await t.test('alerta de prazo usa o criador da ocorrência sem exigir atribuição', async () => {
       await db.owner('SELECT public.notify_upcoming_sla()');
       for (const ator of pessoas) t.eq((await as(ator, "SELECT id FROM public.notificacoes WHERE tipo='sla' AND ocorrencia_id=$1", [casos[ator].occ])).rows.length, 1);
+    });
+    await t.test('SQL Editor dos retratos pode ser aplicado mais de uma vez sem alterar contas ou arquivos', async () => {
+      const antes = (await db.owner('SELECT id,foto_perfil FROM public.fiscais ORDER BY id')).rows;
+      await applyRepoSql(db, 'entrega/SQL_EDITOR_FOTOS_PERFIL_COMPARTILHADAS.txt');
+      await applyRepoSql(db, 'entrega/SQL_EDITOR_FOTOS_PERFIL_COMPARTILHADAS.txt');
+      const depois = (await db.owner('SELECT id,foto_perfil FROM public.fiscais ORDER BY id')).rows;
+      t.eq(depois, antes, 'caminhos de foto existentes permanecem iguais');
+      t.eq((await as(IDS.other, 'SELECT name FROM storage.objects WHERE name=$1', [casos[IDS.active].avatarPath])).rows.length, 1,
+        'o fiscal continua podendo ler o retrato depois da reaplicação');
     });
     await t.test('reaplicar o SQL entregue preserva integralmente todas as linhas, inclusive contas e vínculos antigos', async () => {
       const { rows: tabelas } = await db.owner(`SELECT table_schema,table_name FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema IN ('public','auth','storage') ORDER BY 1,2`);

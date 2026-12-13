@@ -18,6 +18,7 @@ import { Fiscal } from '@/lib/types';
 import { NoticeCard } from '@/components/ui';
 import { buildFotoPerfilPath, getSignedUrl, uploadAnexo, urlComCacheBuster } from '@/lib/storage';
 import { fileUtils } from '@/lib/fileUtils';
+import { ProfilePhotoCropper } from '@/components/ProfilePhotoCropper';
 
 /** Data da conta no formato da tela (`11/12/2026`), sem depender do fuso do aparelho. */
 function formatarDataDaConta(iso: string | undefined): string | null {
@@ -67,6 +68,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   const [emailConfirmado, setEmailConfirmado] = useState<boolean | null>(null);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [fotoPrevia, setFotoPrevia] = useState<string | null>(null);
+  const [arquivoParaRecorte, setArquivoParaRecorte] = useState<File | null>(null);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erroFoto, setErroFoto] = useState('');
   const tentativasUrlFoto = useRef(0);
@@ -94,7 +96,6 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   // exibir. Sem caminho (ou sem URL), o cartão mostra a inicial do nome.
   const caminhoFoto = fiscal?.foto_perfil ?? null;
   useEffect(() => {
-    setFotoPrevia(null);
     setErroFoto('');
     tentativasUrlFoto.current = 0;
     if (!caminhoFoto) {
@@ -103,7 +104,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     }
     let cancelado = false;
     void getSignedUrl(caminhoFoto)
-      .then((url) => { if (!cancelado) setFotoUrl(urlComCacheBuster(url)); })
+      .then((url) => { if (!cancelado) { setFotoUrl(urlComCacheBuster(url)); setErroFoto(''); } })
       .catch((error: unknown) => {
         if (cancelado) return;
         setFotoUrl(null);
@@ -136,7 +137,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     await renovarUrlFoto();
   };
 
-  const trocarFoto = async (event: ChangeEvent<HTMLInputElement>) => {
+  const selecionarFoto = (event: ChangeEvent<HTMLInputElement>) => {
     const arquivo = event.target.files?.[0];
     // Permite escolher o mesmo arquivo de novo depois de um erro.
     event.target.value = '';
@@ -151,13 +152,15 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
       setErroFoto(`A imagem excede o limite de ${fileUtils.LIMITE_MB} MB.`);
       return;
     }
+    setArquivoParaRecorte(arquivo);
+  };
 
+  const salvarFotoRecortada = async (dataUrl: string) => {
+    if (!fiscal) return;
     setEnviandoFoto(true);
+    setErroFoto('');
+    setFotoPrevia(dataUrl);
     try {
-      // Avatar é exibido pequeno e em círculo: 512 px bastam e mantêm o
-      // arquivo leve. O `object-fit: cover` do CSS recorta o centro.
-      const dataUrl = await fileUtils.compressImage(arquivo, 512, 0.85);
-      setFotoPrevia(dataUrl);
       const caminho = buildFotoPerfilPath(fiscal.id);
       await uploadAnexo(caminho, dataUrl);
       const { data, error } = await supabase
@@ -167,9 +170,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
         .select('foto_perfil')
         .maybeSingle();
       if (error) throw error;
-      // `.update()` pode não retornar erro quando nenhuma linha foi alterada
-      // (por exemplo, se uma policy RLS bloquear a linha). Confirma que o
-      // caminho realmente ficou persistido antes de dar a operação por salva.
+      // Confirma que o caminho ficou persistido antes de dar a operação por salva.
       if (data?.foto_perfil !== caminho) {
         throw new Error('O banco não confirmou a gravação da foto de perfil.');
       }
@@ -178,12 +179,14 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
         const url = await getSignedUrl(caminho);
         setFotoUrl(urlComCacheBuster(url));
         setFotoPrevia(null);
+        setErroFoto('');
       } catch (error) {
-        // O caminho já foi confirmado no banco. Mantém a prévia na tela e
-        // deixa o próximo acesso renovar a URL assinada, sem desfazer o upload.
+        // O caminho já foi confirmado; mantém o recorte local até conseguir
+        // renovar a URL privada na próxima tentativa.
         console.error('Foto salva; não foi possível renovar a URL de exibição:', error);
         setErroFoto('Foto salva. A imagem será carregada novamente quando a conexão voltar.');
       }
+      setArquivoParaRecorte(null);
     } catch (error) {
       console.error('Erro ao trocar a foto de perfil:', error);
       setFotoPrevia(null);
@@ -311,7 +314,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
-            onChange={(event) => void trocarFoto(event)}
+            onChange={selecionarFoto}
             aria-label="Escolher foto de perfil"
           />
           <div className="conta-info">
@@ -347,6 +350,14 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
           <p className="conta-dica">{enviandoFoto ? 'Enviando foto...' : 'Toque na foto para alterar'}</p>
         )}
       </section>
+
+      {arquivoParaRecorte && <ProfilePhotoCropper
+        file={arquivoParaRecorte}
+        saving={enviandoFoto}
+        error={erroFoto}
+        onCancel={() => { if (!enviandoFoto) { setArquivoParaRecorte(null); setErroFoto(''); } }}
+        onSave={salvarFotoRecortada}
+      />}
 
       <button className="conta-sair" onClick={() => void signOut()}>
         <ArrowLeft size={20} /> Sair desta Conta
