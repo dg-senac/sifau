@@ -1,4 +1,30 @@
 /* Interações curtas e consistentes. O conteúdo continua funcional sem animação. */
+.occurrence-card,
+.inspection-card,
+.order-card,
+.dashboard-card,
+.form-card,
+.notice-card,
+.more-item,
+.profile-card.tapable {
+  transition: border-color .18s ease, box-shadow .18s ease, transform .16s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .occurrence-card.tapable:hover,
+  .inspection-card:hover,
+  .order-card:hover,
+  .more-item:hover,
+  .profile-card.tapable:hover {
+    border-color: var(--borda-destacada);
+    box-shadow: 0 8px 20px var(--sombra-sutil);
+  }
+  .occurrence-card.tapable:hover,
+  .inspection-card:hover,
+  .order-card:hover,
+  .more-item:hover { transform: translateY(-2px); }
+}
+
 .screen-transition {
   animation: screen-enter .24s cubic-bezier(.2, .7, .25, 1) both;
 }
