@@ -55,6 +55,19 @@ export function buildAnexoPath(
   return `${fiscalId}/${ano}/${mes}/${anexoId}.${extensao}`;
 }
 
+/**
+ * Caminho da foto de perfil no bucket.
+ *
+ * `{fiscal_id}/perfil/foto-perfil.jpg` — o primeiro nível continua sendo o id
+ * do fiscal, então as políticas existentes do bucket (`anexos_storage_*`)
+ * já autorizam o dono a subir, trocar e ler a própria foto, sem política
+ * nova. O nome é fixo de propósito: trocar a foto sobrescreve o mesmo
+ * objeto (`upsert`), sem acumular arquivo antigo pagando cota.
+ */
+export function buildFotoPerfilPath(fiscalId: string): string {
+  return `${fiscalId}/perfil/foto-perfil.jpg`;
+}
+
 /** Converte o data URL que o `PhotoUpload` produz em Blob, sem passar pela rede. */
 export function dataUrlToBlob(dataUrl: string): Blob {
   const separador = dataUrl.indexOf(',');
