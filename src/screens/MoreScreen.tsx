@@ -2,6 +2,7 @@ import { Bell, ChevronRight, FileCheck2, FileText, LogOut, Map, MessageSquare, S
 import { signOut } from '@/lib/authActions';
 import { Fiscal, Screen } from '@/lib/types';
 import { PageTitle } from '@/components/ui';
+import { FiscalAvatar } from '@/components/FiscalAvatar';
 
 export function MoreScreen({
   fiscal,
@@ -33,7 +34,7 @@ export function MoreScreen({
     <>
       <PageTitle eyebrow="Área do fiscal" title="Mais opções" />
       <div className="profile-card">
-        <div className="avatar">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
+        <FiscalAvatar fiscal={fiscal} />
         <div>
           <b>{fiscal?.nome ?? 'Fiscal'}</b>
           <span>{fiscal?.bairro ?? 'Região não definida'}</span>

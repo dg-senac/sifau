@@ -19,6 +19,7 @@ import { Fiscal, Screen } from '@/lib/types';
 import { SifauSimbolo } from '@/components/Logo';
 import { AlternarTema } from '@/components/AlternarTema';
 import { SyncBanner } from '@/components/SyncBanner';
+import { FiscalAvatar } from '@/components/FiscalAvatar';
 
 // O painel administrativo é alcançado pela lista "Mais" (e pelo menu lateral),
 // e por isso conta como parte desse grupo: sem ele, a barra de baixo ficava
@@ -88,6 +89,7 @@ export function AppShell({
             <button
               key={id}
               className={active ? 'active' : ''}
+              aria-current={active ? 'page' : undefined}
               onClick={() => change(id)}
             >
               <Icon size={21} />
@@ -113,7 +115,7 @@ export function AppShell({
               </button>
             </div>
             <button className="profile-card tapable" onClick={() => change('profile')}>
-              <div className="avatar">{fiscal?.nome?.charAt(0) ?? 'F'}</div>
+              <FiscalAvatar fiscal={fiscal} />
               <div>
                 <b>{fiscal?.nome ?? 'Fiscal'}</b>
                 <span>{fiscal?.bairro ?? 'Região não definida'}</span>

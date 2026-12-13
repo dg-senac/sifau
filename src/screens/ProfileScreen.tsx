@@ -16,7 +16,7 @@ import { getAuthErrorMessage, signOut, trocarSenhaComSenhaAtual } from '@/lib/au
 import { TAMANHO_MINIMO_DA_SENHA, validarNovaSenha } from '@/lib/recuperacaoDeSenha';
 import { Fiscal } from '@/lib/types';
 import { NoticeCard } from '@/components/ui';
-import { buildFotoPerfilPath, getSignedUrl, uploadAnexo } from '@/lib/storage';
+import { buildFotoPerfilPath, getSignedUrl, uploadAnexo, urlComCacheBuster } from '@/lib/storage';
 import { fileUtils } from '@/lib/fileUtils';
 
 /** Data da conta no formato da tela (`11/12/2026`), sem depender do fuso do aparelho. */
@@ -30,6 +30,17 @@ function formatarDataDaConta(iso: string | undefined): string | null {
     year: 'numeric',
     timeZone: 'America/Recife',
   }).format(data);
+}
+
+function mensagemDaFalhaDaFoto(error: unknown): string {
+  const detalhe = error instanceof Error ? error.message : String(error ?? '');
+  if (/foto_perfil|schema cache|column .*does not exist/i.test(detalhe)) {
+    return 'O banco ainda não reconhece a foto de perfil. A atualização 20261212000000_foto_de_perfil.sql precisa estar aplicada.';
+  }
+  if (/row-level security|permission denied|not authorized|42501/i.test(detalhe)) {
+    return 'O servidor não autorizou salvar a foto. Confira a sessão e as permissões da conta.';
+  }
+  return 'Não foi possível trocar a foto. Verifique a conexão e tente novamente.';
 }
 
 export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; onUpdated: () => void }) {
@@ -58,6 +69,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   const [fotoPrevia, setFotoPrevia] = useState<string | null>(null);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erroFoto, setErroFoto] = useState('');
+  const tentativasUrlFoto = useRef(0);
   const inputFotoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -83,21 +95,46 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   const caminhoFoto = fiscal?.foto_perfil ?? null;
   useEffect(() => {
     setFotoPrevia(null);
+    setErroFoto('');
+    tentativasUrlFoto.current = 0;
     if (!caminhoFoto) {
       setFotoUrl(null);
       return;
     }
     let cancelado = false;
     void getSignedUrl(caminhoFoto)
-      .then((url) => { if (!cancelado) setFotoUrl(url); })
+      .then((url) => { if (!cancelado) setFotoUrl(urlComCacheBuster(url)); })
       .catch((error: unknown) => {
         if (cancelado) return;
         setFotoUrl(null);
         console.error('Não foi possível carregar a foto de perfil:', error);
-        setErroFoto('A foto está salva, mas não pôde ser carregada agora. Tente novamente mais tarde.');
+        setErroFoto('A foto está salva, mas não pôde ser carregada agora. Tente novamente.');
       });
     return () => { cancelado = true; };
   }, [caminhoFoto]);
+
+  const renovarUrlFoto = async () => {
+    if (!caminhoFoto) return;
+    tentativasUrlFoto.current += 1;
+    if (tentativasUrlFoto.current > 1) {
+      setErroFoto('A foto está salva, mas não pôde ser carregada. Você pode tentar novamente.');
+      return;
+    }
+    try {
+      const url = await getSignedUrl(caminhoFoto);
+      setFotoUrl(urlComCacheBuster(url));
+      setErroFoto('');
+    } catch (error) {
+      console.error('Não foi possível renovar a URL da foto:', error);
+      setErroFoto('A foto está salva, mas não pôde ser carregada. Você pode tentar novamente.');
+    }
+  };
+
+  const tentarCarregarFoto = async () => {
+    tentativasUrlFoto.current = 0;
+    setErroFoto('');
+    await renovarUrlFoto();
+  };
 
   const trocarFoto = async (event: ChangeEvent<HTMLInputElement>) => {
     const arquivo = event.target.files?.[0];
@@ -139,7 +176,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
       onUpdated();
       try {
         const url = await getSignedUrl(caminho);
-        setFotoUrl(`${url}${url.includes('?') ? '&' : '?'}v=${Date.now()}`);
+        setFotoUrl(urlComCacheBuster(url));
         setFotoPrevia(null);
       } catch (error) {
         // O caminho já foi confirmado no banco. Mantém a prévia na tela e
@@ -150,7 +187,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     } catch (error) {
       console.error('Erro ao trocar a foto de perfil:', error);
       setFotoPrevia(null);
-      setErroFoto('Não foi possível trocar a foto. Verifique a conexão e tente novamente.');
+      setErroFoto(mensagemDaFalhaDaFoto(error));
     } finally {
       setEnviandoFoto(false);
     }
@@ -256,7 +293,12 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
             title="Alterar foto de perfil"
           >
             {fotoExibida ? (
-              <img src={fotoExibida} alt="" />
+              <img
+                src={fotoExibida}
+                alt=""
+                onLoad={() => { tentativasUrlFoto.current = 0; setErroFoto(''); }}
+                onError={() => { void renovarUrlFoto(); }}
+              />
             ) : (
               <span aria-hidden="true">{inicial}</span>
             )}
@@ -297,7 +339,10 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
           </div>
         </div>
         {erroFoto ? (
-          <p className="conta-dica erro" role="alert">{erroFoto}</p>
+          <div className="conta-dica-erro" role="alert">
+            <p className="conta-dica erro">{erroFoto}</p>
+            {caminhoFoto && !fotoExibida && <button type="button" className="conta-tentar-foto" onClick={() => void tentarCarregarFoto()}>Tentar carregar foto</button>}
+          </div>
         ) : (
           <p className="conta-dica">{enviandoFoto ? 'Enviando foto...' : 'Toque na foto para alterar'}</p>
         )}

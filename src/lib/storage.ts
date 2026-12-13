@@ -68,6 +68,12 @@ export function buildFotoPerfilPath(fiscalId: string): string {
   return `${fiscalId}/perfil/foto-perfil.jpg`;
 }
 
+/** Evita que a CDN do Storage reapresente uma versão antiga após trocar a foto. */
+export function urlComCacheBuster(url: string, versao: number = Date.now()): string {
+  const separador = url.includes('?') ? '&' : '?';
+  return `${url}${separador}v=${versao}`;
+}
+
 /** Converte o data URL que o `PhotoUpload` produz em Blob, sem passar pela rede. */
 export function dataUrlToBlob(dataUrl: string): Blob {
   const separador = dataUrl.indexOf(',');
