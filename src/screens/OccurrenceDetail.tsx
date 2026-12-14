@@ -11,10 +11,12 @@ export function OccurrenceDetail({
   item,
   fiscal,
   onClose,
+  isAdmin = false,
 }: {
   item: Occurrence;
   fiscal: Fiscal | null;
   onClose: () => void;
+  isAdmin?: boolean;
 }) {
   const [vistorias, setVistorias] = useState<Vistoria[]>([]);
   const [auditLogs, setAuditLogs] = useState<Auditoria[]>([]);
@@ -62,6 +64,7 @@ export function OccurrenceDetail({
     void load();
   }, [load]);
 
+  const podeAlterar = Boolean(fiscal && item.fiscal_registrou === fiscal.id);
   const overdue = new Date(item.sla_deadline).getTime() < Date.now() && !['Resolvida', 'Arquivada'].includes(item.status);
   const slaRemaining = Math.round((new Date(item.sla_deadline).getTime() - Date.now()) / 3600000);
 
@@ -157,7 +160,7 @@ export function OccurrenceDetail({
         eyebrow="Detalhe da ocorrência"
         title={isEditing ? 'Editar ocorrência' : item.categoria}
         action={
-          fiscal && !isEditing ? (
+          podeAlterar && !isEditing ? (
             <button className="icon-button light" onClick={() => setIsEditing(true)} aria-label="Editar ocorrência">
               <Edit2 size={18} aria-hidden="true" />
             </button>
@@ -273,6 +276,7 @@ export function OccurrenceDetail({
         </form>
       ) : (
         <div className="occurrence-detail">
+          {isAdmin && !podeAlterar && <div className="info-message" role="note">Consulta administrativa: somente o fiscal que registrou esta ocorrência pode alterar seus dados ou status.</div>}
           <div className="detail-header">
             <div className="detail-badges">
               <UrgencyBadge urgency={item.urgencia} />
@@ -363,13 +367,13 @@ export function OccurrenceDetail({
         </div>
       )}
 
-      {fiscal && !showStatusForm && (
+      {podeAlterar && !showStatusForm && (
         <button className="outline-button full" onClick={() => { setNewStatus(item.status); setShowStatusForm(true); }}>
           <AlertTriangle size={16} /> Alterar status
         </button>
       )}
 
-      {showStatusForm && (
+      {podeAlterar && showStatusForm && (
         <form className="form-card compact" onSubmit={changeStatus}>
           <div className="form-section">
             <h2>Alterar status da ocorrência</h2>

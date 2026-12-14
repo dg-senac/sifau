@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, BarChart3, CheckCircle, Download, FileText, LogOut, RefreshCw,
-  Info, Search, ShieldCheck, UserPlus, Users, XCircle,
+  Info, Search, UserPlus, Users, XCircle,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { baixarArquivo, carregarPaginas, gerarArquivoRelatorio, type FormatoRelatorio } from '@/lib/relatorios';
@@ -16,6 +16,7 @@ import { useAdminData, type FiscalWithStatus } from './admin/useAdminData';
 import { useAdminChat } from './admin/useAdminChat';
 import { useAdminAcoes } from './admin/useAdminAcoes';
 import { PainelGraficos } from './admin/PainelGraficos';
+import { SifauSimbolo } from '@/components/Logo';
 
 /**
  * Painel administrativo.
@@ -73,15 +74,20 @@ export function AdminScreen() {
   const exportData = useCallback(async (formato: FormatoRelatorio | 'json') => {
     if (formato === 'json') return;
     const geradoEm = new Date();
-    const dados = await carregarPaginas((inicio, fim) => supabase.from('fiscais')
-      .select('id, nome, email, telefone, bairro, especialidade, ativo, created_at')
-      .lte('created_at', geradoEm.toISOString()).order('created_at', { ascending: true }).order('id', { ascending: true }).range(inicio, fim));
+    const [{ data: administradores }, dados] = await Promise.all([
+      supabase.from('administradores').select('id'),
+      carregarPaginas((inicio, fim) => supabase.from('fiscais')
+        .select('id, nome, email, telefone, bairro, especialidade, ativo, created_at')
+        .lte('created_at', geradoEm.toISOString()).order('created_at', { ascending: true }).order('id', { ascending: true }).range(inicio, fim)),
+    ]);
+    const idsAdministradores = new Set((administradores ?? []).map((admin) => admin.id));
+    const apenasFiscais = dados.filter((fiscal) => !idsAdministradores.has(fiscal.id));
     baixarArquivo(await gerarArquivoRelatorio({
       titulo: 'Diretório de fiscais',
       nomeArquivo: 'fiscais_sifau',
       escopo: 'Todos os fiscais acessíveis ao administrador. Os filtros da tela não se aplicam a este arquivo. A situação indica se a conta está ativa ou suspensa; banimento é um controle separado.',
       colunas: COLUNAS_FISCAIS,
-      linhas: dados.map((fiscal) => ({ ...fiscal, situacao: fiscal.ativo ? 'Ativo' : 'Suspenso' })),
+      linhas: apenasFiscais.map((fiscal) => ({ ...fiscal, situacao: fiscal.ativo ? 'Ativo' : 'Suspenso' })),
       geradoEm,
     }, formato));
   }, []);
@@ -111,10 +117,10 @@ export function AdminScreen() {
     <div className="admin-screen">
       <header className="admin-header">
         <div className="admin-brand">
-          <ShieldCheck size={24} />
+          <SifauSimbolo tamanho={26} />
           <div>
             <h1>Painel Administrativo SIFAU</h1>
-            <p>Controle total do sistema</p>
+            <p>Gestão da equipe · consulta dos registros</p>
           </div>
         </div>
         <div className="admin-actions">
@@ -187,7 +193,7 @@ export function AdminScreen() {
 
         <div className="admin-context-note" role="note">
           <Info size={17} aria-hidden="true" />
-          <p><b>Gestão da equipe</b>Contas novas começam ativas. Cada fiscal acompanha os próprios registros; não há distribuição automática de trabalho.</p>
+          <p><b>Gestão da equipe</b>Administre contas e converse com os fiscais. Os registros ficam disponíveis para consulta, mas só o autor pode alterá-los.</p>
         </div>
 
         <div className="admin-filters">

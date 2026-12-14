@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
@@ -16,6 +16,7 @@ import { PageTitle, EmptyState, Badge, SkeletonList } from '@/components/ui';
 import { FluxoOrdemServico } from '@/components/FluxoOrdemServico';
 import { OS_COLUMNS, salvarEtapaOS, type OrdemComFluxo } from '@/lib/fluxoOS';
 import { capturarLocalizacao, type MotivoDeFalha } from '@/lib/geolocalizacao';
+import { useRascunho } from '@/lib/rascunhos';
 
 const ERROS_GPS_OS: Record<MotivoDeFalha, string> = {
   'permissao-negada': 'Permita a localização para capturar o ponto da OS.',
@@ -139,17 +140,22 @@ function OrderForm({
   onDone: () => void;
   onCancel: () => void;
 }) {
-  const [form, setForm] = useState({
-    numero: `OS-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-    origem: 'Denúncia',
-    requerente: '',
-    descricao: '',
-    endereco: '',
-    apoio: false,
-    orgao_apoio: '',
-    prazo: '',
-  });
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const inicialRascunho = useMemo(() => ({
+    form: {
+      numero: `OS-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+      origem: 'Denúncia', requerente: '', descricao: '', endereco: '', apoio: false, orgao_apoio: '', prazo: '',
+    },
+    location: null as { lat: number; lng: number } | null,
+  }), []);
+  const rascunho = useRascunho('nova-os', fiscal?.id ?? null, inicialRascunho,
+    (valor): valor is typeof inicialRascunho => typeof valor === 'object' && valor !== null
+      && 'form' in valor && 'location' in valor,
+    (valor) => !valor.form.requerente && !valor.form.descricao && !valor.form.endereco && !valor.form.prazo
+      && !valor.location && valor.form.origem === 'Denúncia' && !valor.form.apoio && !valor.form.orgao_apoio);
+  const { form, location } = rascunho.dados;
+  const setForm = (atualizar: typeof form | ((anterior: typeof form) => typeof form)) =>
+    rascunho.setDados((atual) => ({ ...atual, form: typeof atualizar === 'function' ? atualizar(atual.form) : atualizar }));
+  const setLocation = (local: typeof location) => rascunho.setDados((atual) => ({ ...atual, location: local }));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -191,13 +197,26 @@ function OrderForm({
         setSaving(false);
         return;
       }
+      await rascunho.concluir();
       onDone();
     } catch { setMessage('Não foi possível criar a OS. Verifique sua conexão.'); }
     finally { setSaving(false); }
   };
 
   return (
+    <>
+    <div className="rascunho-status" role="status" aria-live="polite">
+      {rascunho.carregando ? 'Carregando seu rascunho...' : rascunho.erro
+        ? `${rascunho.erro} Se você sair, o rascunho pode não ficar salvo.`
+        : rascunho.restaurado ? 'Rascunho de OS recuperado. As alterações são salvas automaticamente.'
+          : rascunho.salvo ? 'Rascunho de OS salvo neste aparelho. Você pode continuar depois.'
+            : 'A OS é salva automaticamente como rascunho neste aparelho enquanto você preenche.'}
+      {(rascunho.restaurado || rascunho.salvo) && <button type="button" className="ghost-button small" onClick={() => {
+        if (window.confirm('Descartar este rascunho de OS e apagar os campos preenchidos?')) void rascunho.descartar();
+      }}>Descartar rascunho</button>}
+    </div>
     <form className="form-card compact" onSubmit={submit}>
+      <fieldset className="rascunho-fieldset" disabled={rascunho.carregando}>
       <div className="form-section">
         <h2>Nova ordem de serviço</h2>
         <label>
@@ -265,13 +284,15 @@ function OrderForm({
       )}
       <div className="form-actions">
         <button type="button" className="ghost-button" onClick={onCancel}>Cancelar</button>
-        <button className="primary-button" disabled={saving}>Criar ordem</button>
+        <button className="primary-button" disabled={saving || rascunho.carregando}>Criar ordem</button>
       </div>
+      </fieldset>
     </form>
+    </>
   );
 }
 
-function OrderDetail({ order: initialOrder, fiscal, onClose, isAdmin = false }: { order: OrdemComFluxo; fiscal: Fiscal | null; isAdmin?: boolean; onClose: () => void }) {
+function OrderDetail({ order: initialOrder, fiscal, isAdmin = false, onClose }: { order: OrdemComFluxo; fiscal: Fiscal | null; isAdmin?: boolean; onClose: () => void }) {
   const [order, setOrder] = useState(initialOrder);
   const [vistorias, setVistorias] = useState<Vistoria[]>([]);
   const [withinRange, setWithinRange] = useState(false);
@@ -350,7 +371,9 @@ function OrderDetail({ order: initialOrder, fiscal, onClose, isAdmin = false }: 
         </div>
       </div>
 
-      {order.status === 'Aberta' && fiscal && (isAdmin || order.fiscal_abertura === fiscal.id) && (
+      {isAdmin && order.fiscal_abertura !== fiscal?.id && <div className="info-message" role="note">Consulta administrativa: você pode analisar o andamento e o histórico; as etapas da OS só podem ser alteradas pelo fiscal que a abriu.</div>}
+
+      {order.status === 'Aberta' && fiscal && order.fiscal_abertura === fiscal.id && (
         <div className="proximity-card">
           <div className="proximity-icon"><Navigation size={20} /></div>
           <div>
@@ -360,7 +383,7 @@ function OrderDetail({ order: initialOrder, fiscal, onClose, isAdmin = false }: 
         </div>
       )}
 
-      {order.status === 'Aberta' && fiscal && (isAdmin || order.fiscal_abertura === fiscal.id) && (
+      {order.status === 'Aberta' && fiscal && order.fiscal_abertura === fiscal.id && (
         <>
           <button className="outline-button full" onClick={checkProximity} disabled={checking}>
             <Navigation size={16} />
@@ -393,7 +416,7 @@ function OrderDetail({ order: initialOrder, fiscal, onClose, isAdmin = false }: 
         </div>
       )}
 
-      <FluxoOrdemServico ordem={order} fiscal={fiscal} isAdmin={isAdmin} onChange={setOrder} />
+      <FluxoOrdemServico ordem={order} fiscal={fiscal} onChange={setOrder} />
 
     </>
   );

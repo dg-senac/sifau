@@ -38,73 +38,27 @@ export const CORES = {
 // ---------------------------------------------------------------------------
 // Geometria
 // ---------------------------------------------------------------------------
-// O escudo é a forma que já foi entregue no ícone do app (versão do primeiro
-// commit), redesenhada para ocupar mais espaço quando aparece sozinha — sem
-// trocar o desenho, para quem já instalou o aplicativo reconhecer o ícone.
-//
-// Desenho: escudo + confirmação (o "check" do ShieldCheck que o app usa) +
-// linguagem de mapa — a malha de ruas com uma rua destacada e o furo do pino,
-// no lugar onde um pino de mapa tem o furo.
+// A marca usa um marcador de localização simples, com uma confirmação central:
+// localização urbana + vistoria verificada. O desenho foi reduzido para ser
+// reconhecível no cabeçalho, no favicon e no atalho instalado.
 
-/** Contorno do escudo, em uma caixa de 64 × 64. */
-export const ESCUDO =
-  'M32 9.6 51 17.1v16.3c0 11.4-8.1 19.8-19 24-10.9-4.2-19-12.6-19-24V17.1z';
+/** Contorno do marcador, em uma caixa de 64 × 64. */
+export const MARCADOR =
+  'M32 5.8c-13.1 0-22.7 9.5-22.7 22.2 0 14.1 15.7 30.1 20.5 34.4 1.3 1.2 3.1 1.2 4.4 0 4.8-4.3 20.5-20.3 20.5-34.4C54.7 15.3 45.1 5.8 32 5.8Z';
 
-/** A confirmação dentro do escudo. */
-export const CONFIRMACAO = 'M22.6 34.2 29.4 41 42 28.2';
+/** Confirmação de vistoria, no centro do marcador. */
+export const CONFIRMACAO = 'M21.2 31.6 28.6 38.8 43.7 23.4';
 
-/**
- * Malha de ruas, em branco vazado.
- *
- * **Só a avenida.** A primeira versão tinha também duas ruas verticais, e
- * ficava bonita em 96 px — mas em 24 px (o tamanho do cabeçalho) os três traços
- * viravam três riscos cruzados e o escudo parecia sujo. A marca precisa
- * funcionar no tamanho pequeno, que é onde ela mais aparece no aplicativo;
- * a vertical foi a que cedeu.
- */
-export const MALHA = [
-  { d: 'M13.6 23.6H50.4', traco: 2.2, opacidade: 0.9 }, // a avenida
-];
-
-/** O furo do pino, no lugar do furo de um pino de mapa. */
-export const FURO_DO_PIN = { cx: 32, cy: 49.5, r: 3.1 };
-
-/**
- * Escala do escudo dentro do ícone quadrado do aplicativo.
- *
- * O mesmo valor serve para o ícone de fundo cheio ("maskable"), que alguns
- * aparelhos recortam em círculo. O círculo de segurança tem 80% do lado, ou
- * seja, raio de 25,6 unidades num ícone de 64; nesta escala o ponto mais
- * distante do escudo fica a 20,8 unidades do centro. Cabe com folga — por isso
- * não existe uma segunda escala só para o ícone recortado.
- */
+/** Escala única: o marcador precisa caber também no recorte circular de atalhos. */
 export const ESCALA_NO_ICONE = 0.82;
 
-/**
- * A caixa exata que o desenho do escudo ocupa (não é a caixa de 64 do desenho:
- * o escudo é mais estreito que a caixa). Serve para centrar o escudo em
- * qualquer moldura — inclusive nos recursos do Android, que precisam saber
- * onde o desenho começa e termina para posicioná-lo dentro da zona segura do
- * ícone.
- */
-export const LIMITES_DO_ESCUDO = { minX: 13, maxX: 51, minY: 9.6, maxY: 57.4 } as const;
+/** Limites visuais do marcador para centrar o símbolo em qualquer moldura. */
+export const LIMITES_DO_MARCADOR = { minX: 9.3, maxX: 54.7, minY: 5.8, maxY: 63.6 } as const;
 
-/**
- * A marca como **lista de formas**, e não como texto de arquivo.
- *
- * Esta é a peça que impede a marca de se dividir em duas: o desenho que aparece
- * na tela (componentes React) e o desenho que sai em arquivo (SVG) são gerados
- * a partir desta mesma lista. Quem acrescentar um detalhe à marca acrescenta
- * aqui, e os dois lados acompanham sozinhos.
- *
- * `recorte: true` significa "desenhe isto só dentro do contorno do escudo" —
- * é o que faz a avenida terminar exatamente na borda, sem sobrar nem faltar.
- */
 export type Forma =
   | {
       tipo: 'caminho';
       d: string;
-      /** `gradiente` = gradiente da marca; `branco` = vazado; `nenhum` = só contorno. */
       preenchimento: 'gradiente' | 'branco' | 'preto' | 'nenhum';
       corDoContorno?: 'branco';
       larguraDoContorno?: number;
@@ -113,67 +67,27 @@ export type Forma =
     }
   | { tipo: 'circulo'; cx: number; cy: number; r: number; preenchimento: 'branco' | 'preto' };
 
-/** Todas as formas que compõem a marca, na ordem de desenho. */
-export function desenhoDoEscudo(): Forma[] {
+/** Marcador preenchido, confirmação branca. */
+export function desenhoDoMarcador(): Forma[] {
   return [
-    { tipo: 'caminho', d: ESCUDO, preenchimento: 'gradiente' },
-    ...MALHA.map(
-      (linha): Forma => ({
-        tipo: 'caminho',
-        d: linha.d,
-        preenchimento: 'nenhum',
-        corDoContorno: 'branco',
-        larguraDoContorno: linha.traco,
-        opacidade: linha.opacidade,
-        recorte: true,
-      }),
-    ),
-    {
-      tipo: 'caminho',
-      d: CONFIRMACAO,
-      preenchimento: 'nenhum',
-      corDoContorno: 'branco',
-      larguraDoContorno: 5,
-    },
-    { tipo: 'circulo', ...FURO_DO_PIN, preenchimento: 'branco' },
+    { tipo: 'caminho', d: MARCADOR, preenchimento: 'gradiente' },
+    { tipo: 'caminho', d: CONFIRMACAO, preenchimento: 'nenhum', corDoContorno: 'branco', larguraDoContorno: 5.2 },
   ];
 }
 
-/**
- * A mesma marca em uma cor só — para impressão, carimbo e fax.
- *
- * Sem a malha e sem gradiente de propósito: numa cor só, a avenida sairia como
- * um cinza e o gradiente viraria uma mancha. Fica o escudo chapado, com a
- * confirmação recortada — o que se reconhece à distância.
- *
- * O `preenchimento: 'preto'` é o único lugar da marca que não usa as cores do
- * aplicativo, e é por isso: quem imprime em preto e branco não tem azul.
- */
+/** Versão de uma cor só para documentos e carimbo. */
 export function desenhoMonocromatico(): Forma[] {
   return [
-    { tipo: 'caminho', d: ESCUDO, preenchimento: 'preto' },
-    {
-      tipo: 'caminho',
-      d: CONFIRMACAO,
-      preenchimento: 'nenhum',
-      corDoContorno: 'branco',
-      larguraDoContorno: 5,
-    },
-    { tipo: 'circulo', ...FURO_DO_PIN, preenchimento: 'branco' },
+    { tipo: 'caminho', d: MARCADOR, preenchimento: 'preto' },
+    { tipo: 'caminho', d: CONFIRMACAO, preenchimento: 'nenhum', corDoContorno: 'branco', larguraDoContorno: 5.2 },
   ];
 }
 
-/** O escudo em contorno branco, para dentro do ícone do aplicativo. */
+/** Ícone do atalho: contorno do marcador e confirmação brancos sobre azul. */
 export function desenhoDoIcone(): Forma[] {
   return [
-    { tipo: 'caminho', d: ESCUDO, preenchimento: 'nenhum', corDoContorno: 'branco', larguraDoContorno: 5.4 },
-    {
-      tipo: 'caminho',
-      d: CONFIRMACAO,
-      preenchimento: 'nenhum',
-      corDoContorno: 'branco',
-      larguraDoContorno: 5.4,
-    },
+    { tipo: 'caminho', d: MARCADOR, preenchimento: 'nenhum', corDoContorno: 'branco', larguraDoContorno: 4.6 },
+    { tipo: 'caminho', d: CONFIRMACAO, preenchimento: 'nenhum', corDoContorno: 'branco', larguraDoContorno: 4.6 },
   ];
 }
 
@@ -183,7 +97,7 @@ export function desenhoDoIcone(): Forma[] {
 
 function gradiente(id: string): string {
   // `userSpaceOnUse` de propósito: o mesmo gradiente precisa cair igual no
-  // escudo, na tela de fundo e nos vazados — se cada elemento calculasse o
+  // marcador, na tela de fundo e nos vazados — se cada elemento calculasse o
   // próprio gradiente, os vazados ficariam desalinhados do fundo.
   return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64" y2="64">
     <stop offset="0" stop-color="${CORES.azulVivo}"/>
@@ -195,7 +109,7 @@ function gradiente(id: string): string {
  * Desenha uma lista de formas como texto de SVG.
  *
  * O `transformar` é para os desenhos que aparecem dentro de outro desenho — o
- * escudo pequeno que vive dentro do ícone quadrado do aplicativo.
+ * marcador pequeno que vive dentro do ícone quadrado do aplicativo.
  */
 function formasParaSvg(
   formas: Forma[],
@@ -231,7 +145,7 @@ function formasParaSvg(
 
   const definicoes =
     idGradiente && idRecorte
-      ? `<defs>\n    ${gradiente(idGradiente)}\n    <clipPath id="${idRecorte}"><path d="${ESCUDO}"/></clipPath>\n  </defs>`
+      ? `<defs>\n    ${gradiente(idGradiente)}\n    <clipPath id="${idRecorte}"><path d="${MARCADOR}"/></clipPath>\n  </defs>`
       : idGradiente
         ? `<defs>${gradiente(idGradiente)}</defs>`
         : '';
@@ -242,16 +156,16 @@ function formasParaSvg(
 
 const CABECALHO = 'Gerado por `npm run marca:gerar` — a fonte é src/lib/marca.ts. Não edite este arquivo à mão.';
 
-/** O escudo sozinho — para marcas d'água, botões e espaços estreitos. */
+/** O marcador sozinho — para marcas d'água, botões e espaços estreitos. */
 export function svgSimbolo(id = 'sifau'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Símbolo SIFAU">
   <!-- ${CABECALHO} -->
-  ${formasParaSvg(desenhoDoEscudo(), { idGradiente: `${id}-grad`, idRecorte: `${id}-recorte` })}
+  ${formasParaSvg(desenhoDoMarcador(), { idGradiente: `${id}-grad`, idRecorte: `${id}-recorte` })}
 </svg>
 `;
 }
 
-/** Ícone do aplicativo: o escudo em contorno branco dentro do quadrado azul. */
+/** Ícone do aplicativo: o marcador em contorno branco dentro do quadrado azul. */
 export function svgIcone({
   id = 'sifau-icone',
   raio = 14,
@@ -279,7 +193,7 @@ export function svgIcone({
 export function svgLogoHorizontal(id = 'sifau-h'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 68" role="img" aria-label="SIFAU — ${TAGLINE}">
   <!-- ${CABECALHO} -->
-  ${formasParaSvg(desenhoDoEscudo(), {
+  ${formasParaSvg(desenhoDoMarcador(), {
     idGradiente: `${id}-grad`,
     idRecorte: `${id}-recorte`,
     transformar: 'translate(2 3) scale(0.96875)',
@@ -302,7 +216,7 @@ export function svgLogoHorizontal(id = 'sifau-h'): string {
 export function svgLogoVertical(id = 'sifau-v'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 210" role="img" aria-label="SIFAU — ${TAGLINE}">
   <!-- ${CABECALHO} -->
-  ${formasParaSvg(desenhoDoEscudo(), {
+  ${formasParaSvg(desenhoDoMarcador(), {
     idGradiente: `${id}-grad`,
     idRecorte: `${id}-recorte`,
     transformar: 'translate(64 4) scale(1.4375)',

@@ -68,8 +68,9 @@ export function useAdminData() {
     try {
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
-      const [fiscaisResult, locationsResult, bannedResult, occurrencesResult, resolvedResult] = await Promise.all([
+      const [fiscaisResult, administradoresResult, locationsResult, bannedResult, occurrencesResult, resolvedResult] = await Promise.all([
         supabase.from('fiscais').select(FISCAL_COLUMNS),
+        supabase.from('administradores').select('id'),
         supabase.from('fiscal_location').select(FISCAL_LOCATION_COLUMNS).order('last_seen', { ascending: false }),
         supabase.from('banned_users').select('id, ban_type, expires_at'),
         // `created_at` entra aqui para o painel saber quem nunca registrou nada:
@@ -80,17 +81,21 @@ export function useAdminData() {
       ]);
 
       // A localização é complementar: sem ela o painel continua útil.
-      const failure = [fiscaisResult.error, bannedResult.error, occurrencesResult.error, resolvedResult.error]
+      const failure = [fiscaisResult.error, administradoresResult.error, bannedResult.error, occurrencesResult.error, resolvedResult.error]
         .find((error) => error !== null);
       if (failure) throw failure;
       if (locationsResult.error) {
         console.error('Localização dos fiscais indisponível:', locationsResult.error);
       }
 
-      const fiscaisData = fiscaisResult.data ?? [];
+      const idsAdministradores = new Set((administradoresResult.data ?? []).map((admin) => admin.id));
+      // A conta administrativa pode ter um perfil técnico em `fiscais`, mas
+      // não pertence ao diretório nem às ações de gestão da equipe.
+      const fiscaisData = (fiscaisResult.data ?? []).filter((fiscal) => !idsAdministradores.has(fiscal.id));
       const locations = (locationsResult.data ?? []) as LocationRow[];
       const banned = (bannedResult.data ?? []) as BanRow[];
-      const occurrences = (occurrencesResult.data ?? []) as OccurrenceStatsRow[];
+      const occurrences = ((occurrencesResult.data ?? []) as OccurrenceStatsRow[]).filter((occurrence) =>
+        !occurrence.fiscal_registrou || !idsAdministradores.has(occurrence.fiscal_registrou));
       const activeBanIds = new Set(banned
         .filter((ban) => ban.ban_type === 'permanent' || Boolean(ban.expires_at && new Date(ban.expires_at).getTime() > Date.now()))
         .map((ban) => ban.id));

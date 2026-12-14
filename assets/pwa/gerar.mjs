@@ -3,7 +3,7 @@
 // aparece quando não há conexão.
 //
 // Por que gerar em vez de escrever à mão: os dois carregam a marca (nome, cor,
-// escudo) e os dois iam envelhecer sozinhos se fossem escritos uma vez. A
+// marcador) e os dois iam envelhecer sozinhos se fossem escritos uma vez. A
 // fonte continua sendo `src/lib/marca.ts`.
 //
 // Uso: `npm run pwa:gerar`
@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { CORES, FAMILIA_TEXTO, TAGLINE, desenhoDoEscudo, ESCUDO, LIMITES_DO_ESCUDO } from '../../src/lib/marca.ts';
+import { CORES, FAMILIA_TEXTO, TAGLINE, desenhoDoMarcador, MARCADOR, LIMITES_DO_MARCADOR } from '../../src/lib/marca.ts';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUBLICO = join(RAIZ, 'public');
@@ -56,7 +56,7 @@ export function conteudoDoManifest() {
       { src: './icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: './icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       // `maskable` é o que permite ao Android recortar o ícone na forma do
-      // aparelho (círculo, gota, quadrado) sem cortar o escudo.
+      // aparelho (círculo, gota, quadrado) sem cortar o marcador.
       { src: './icone-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       { src: './apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
     ],
@@ -65,14 +65,14 @@ export function conteudoDoManifest() {
 }
 
 /**
- * O escudo da marca, escrito à mão como SVG simples para dentro da página.
+ * O marcador da marca, escrito à mão como SVG simples para dentro da página.
  *
  * Aqui não dá para reaproveitar `svgSimbolo()`: esta página é servida **sem
  * rede** e precisa caber num arquivo só, sem fonte, sem imagem e sem nada
  * externo. O traçado vem de `marca.ts`, para continuar sendo um desenho só.
  */
-function escudoInline() {
-  const B = LIMITES_DO_ESCUDO;
+function marcadorInline() {
+  const B = LIMITES_DO_MARCADOR;
   const centrar = (caixa) => {
     const escala = caixa / (B.maxY - B.minY);
     const cx = (B.minX + B.maxX) / 2;
@@ -80,7 +80,7 @@ function escudoInline() {
     return { escala, cx, cy };
   };
   const { escala, cx, cy } = centrar(96);
-  const vazados = desenhoDoEscudo()
+  const vazados = desenhoDoMarcador()
     .filter((forma) => forma.tipo === 'caminho' && forma.preenchimento === 'nenhum')
     .map(
       (forma) =>
@@ -93,10 +93,10 @@ function escudoInline() {
             <stop offset="0" stop-color="${CORES.azulVivo}"/>
             <stop offset="1" stop-color="${CORES.azulNoite}"/>
           </linearGradient>
-          <clipPath id="recorte"><path d="${ESCUDO}"/></clipPath>
+          <clipPath id="recorte"><path d="${MARCADOR}"/></clipPath>
         </defs>
         <g transform="translate(55 55) scale(${escala.toFixed(4)}) translate(${-cx} ${-cy})">
-          <path d="${ESCUDO}" fill="url(#marca)"/>
+          <path d="${MARCADOR}" fill="url(#marca)"/>
           <g clip-path="url(#recorte)">
             ${vazados}
           </g>
@@ -147,7 +147,7 @@ export function conteudoDaPaginaSemConexao() {
   </head>
   <body>
     <main>
-      ${escudoInline()}
+      ${marcadorInline()}
       <h1>Sem conexão com a internet</h1>
       <p>
         Este aparelho ainda não guardou os arquivos do ${NOME}, então o aplicativo não

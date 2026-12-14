@@ -402,7 +402,7 @@ function App() {
       case 'admin':
         return isAdmin ? <AdminScreen /> : <HomeScreen fiscal={fiscal} onNavigate={setScreen} />;
       default:
-        return <HomeScreen fiscal={fiscal} onNavigate={setScreen} />;
+        return <HomeScreen fiscal={fiscal} onNavigate={setScreen} isAdmin={isAdmin} />;
     }
   };
 

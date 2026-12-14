@@ -86,6 +86,22 @@ export default {
       t.eq(rows[0].ativo, true, 'conta reativada');
     });
 
+    await t.test('conta administradora não entra na lista de fiscais nem pode ser suspensa ou banida', async () => {
+      const { rows: diretorio } = await db.as(IDS.admin, 'authenticated', () =>
+        db.query('SELECT id FROM public.get_fiscal_directory()'));
+      t.eq(diretorio.some((linha) => linha.id === IDS.admin), false, 'administrador excluído do diretório');
+      await db.as(IDS.admin, 'authenticated', async () => {
+        await t.denies(() => db.query('SELECT public.set_fiscal_active($1, false)', [IDS.admin]), 'suspender conta administrativa');
+        await t.denies(() => db.query(`INSERT INTO public.banned_users(id,fiscal_id,banned_by,reason,ban_type)
+          VALUES ($1,$1,$1,'Tentativa de banir a própria administração','permanent')`, [IDS.admin]), 'banir conta administrativa');
+        await t.denies(() => db.query(`INSERT INTO public.banned_users(id,fiscal_id,banned_by,reason,ban_type)
+          VALUES ($1,NULL,$1,'Tentativa de banir admin sem vínculo fiscal','permanent')`, [IDS.admin]), 'banir admin sem informar fiscal_id');
+        await t.denies(() => db.query(`INSERT INTO public.admin_messages(admin_id,fiscal_id,sender_type,message)
+          VALUES ($1,$1,'admin','Mensagem para a própria conta')`, [IDS.admin]), 'enviar mensagem para a própria conta administrativa');
+      });
+      t.eq((await db.owner('SELECT ativo FROM public.fiscais WHERE id=$1', [IDS.admin])).rows[0].ativo, true);
+    });
+
     await t.test('reativação registra a ação em admin_logs', async () => {
       const { rows } = await db.owner(
         `SELECT action, target_id FROM public.admin_logs WHERE target_id = $1

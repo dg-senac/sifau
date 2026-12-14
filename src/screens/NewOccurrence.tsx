@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, CheckCircle2, Loader2, Navigation, RefreshCw, Settings, WifiOff,
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { PageTitle } from '@/components/ui';
 import { PhotoUpload } from '@/components/PhotoUpload';
 import { createQueueId, enqueue, isRecoverableSyncError } from '@/lib/offlineQueue';
 import { enviarArquivos, gravarAnexos, prepararAnexos, type AnexoPreparado } from '@/lib/anexos';
+import { useRascunho } from '@/lib/rascunhos';
 import {
   abrirConfiguracoesDoAplicativo,
   capturarLocalizacao,
@@ -40,20 +41,29 @@ export function NewOccurrence({
   fiscal: Fiscal | null;
   onDone: () => void;
 }) {
-  const [form, setForm] = useState({
-    categoria: '',
-    subcategoria: '',
-    descricao: '',
-    bairro: fiscal?.bairro ?? '',
-    endereco: '',
-    urgencia: 'Média' as string,
-  });
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [classification, setClassification] = useState('');
+  const inicialRascunho = useMemo(() => ({
+    form: { categoria: '', subcategoria: '', descricao: '', bairro: fiscal?.bairro ?? '', endereco: '', urgencia: 'Média' },
+    location: null as { lat: number; lng: number } | null,
+    classification: '',
+    photos: [] as string[],
+  }), [fiscal?.bairro]);
+  const rascunho = useRascunho('nova-ocorrencia', fiscal?.id ?? null, inicialRascunho,
+    (valor): valor is typeof inicialRascunho => typeof valor === 'object' && valor !== null
+      && 'form' in valor && 'photos' in valor && 'location' in valor && 'classification' in valor,
+    (valor) => !valor.form.categoria && !valor.form.subcategoria && !valor.form.descricao
+      && !valor.form.endereco && !valor.photos.length && !valor.location
+      && !valor.classification && valor.form.urgencia === 'Média'
+      && valor.form.bairro === (fiscal?.bairro ?? ''),
+  );
+  const { form, location, classification, photos } = rascunho.dados;
+  const setForm = (atualizar: typeof form | ((anterior: typeof form) => typeof form)) =>
+    rascunho.setDados((atual) => ({ ...atual, form: typeof atualizar === 'function' ? atualizar(atual.form) : atualizar }));
+  const setLocation = (local: typeof location) => rascunho.setDados((atual) => ({ ...atual, location: local }));
+  const setClassification = (classificacao: string) => rascunho.setDados((atual) => ({ ...atual, classification: classificacao }));
+  const setPhotos = (fotos: string[]) => rascunho.setDados((atual) => ({ ...atual, photos: fotos }));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [offline, setOffline] = useState(!navigator.onLine);
-  const [photos, setPhotos] = useState<string[]>([]);
   const [duplicateWarn, setDuplicateWarn] = useState('');
   // Feedback da captura de localização, separado da `message` do formulário:
   // falha ou negativa de permissão não apaga nem mistura com o que o fiscal
@@ -208,6 +218,7 @@ export function NewOccurrence({
         setSaving(false);
         return;
       }
+      await rascunho.concluir();
       setSaving(false);
       onDone();
       return;
@@ -232,6 +243,7 @@ export function NewOccurrence({
         return;
       }
       setMessage('Não foi possível enviar as fotos agora: a ocorrência ficou na fila e será enviada automaticamente.');
+      await rascunho.concluir();
       setSaving(false);
       setTimeout(onDone, 1400);
       return;
@@ -257,6 +269,7 @@ export function NewOccurrence({
         return;
       }
       setMessage('Sem conexão estável: a ocorrência foi salva na fila e será enviada automaticamente.');
+      await rascunho.concluir();
       setSaving(false);
       setTimeout(onDone, 1400);
       return;
@@ -264,6 +277,7 @@ export function NewOccurrence({
 
     // Com o registro gravado, as fotos ganham descrição em `anexos`.
     await gravarAnexos(fotosPreparadas);
+    await rascunho.concluir();
     onDone();
     setSaving(false);
   };
@@ -280,7 +294,18 @@ export function NewOccurrence({
           </span>
         }
       />
+      <div className="rascunho-status" role="status" aria-live="polite">
+        {rascunho.carregando ? 'Carregando seu rascunho...' : rascunho.erro
+          ? `${rascunho.erro} Se você sair, o rascunho pode não ficar salvo.`
+          : rascunho.restaurado ? 'Rascunho recuperado deste aparelho. As alterações são salvas automaticamente.'
+            : rascunho.salvo ? 'Rascunho salvo neste aparelho. Você pode continuar depois.'
+              : 'O preenchimento é salvo automaticamente neste aparelho para você continuar depois.'}
+        {(rascunho.restaurado || rascunho.salvo) && <button type="button" className="ghost-button small" onClick={() => {
+          if (window.confirm('Descartar este rascunho e apagar os campos preenchidos?')) void rascunho.descartar();
+        }}>Descartar rascunho</button>}
+      </div>
       <form className="form-card" onSubmit={submit}>
+        <fieldset className="rascunho-fieldset" disabled={rascunho.carregando}>
         <div className="form-section">
           <h2>Classificação</h2>
           <label>
@@ -378,9 +403,10 @@ export function NewOccurrence({
         {message && (
           <div className="form-message" role="status" aria-live="polite"><AlertTriangle size={16} />{message}</div>
         )}
-        <button className="primary-button full" disabled={saving}>
+        <button className="primary-button full" disabled={saving || rascunho.carregando}>
           {saving ? <Loader2 className="spin" size={18} /> : 'Salvar ocorrência'}
         </button>
+        </fieldset>
       </form>
     </>
   );

@@ -10,8 +10,8 @@ const titulos: Record<EtapaOS | 'criacao' | 'migracao' | 'decisao_auto', string>
   notificacao: 'Notificação', auto: 'Auto de infração', embargo: 'Termo de embargo', concluir: 'Concluir OS' };
 const dataHora = (valor: string) => new Date(valor).toLocaleString('pt-BR');
 
-export function FluxoOrdemServico({ ordem, fiscal, onChange, isAdmin = false }: {
-  ordem: OrdemComFluxo; fiscal: Fiscal | null; isAdmin?: boolean; onChange: (ordem: OrdemComFluxo) => void;
+export function FluxoOrdemServico({ ordem, fiscal, onChange }: {
+  ordem: OrdemComFluxo; fiscal: Fiscal | null; onChange: (ordem: OrdemComFluxo) => void;
 }) {
   const [etapa, setEtapa] = useState<EtapaOS | null>(null);
   const [semAuto, setSemAuto] = useState(false);
@@ -24,8 +24,7 @@ export function FluxoOrdemServico({ ordem, fiscal, onChange, isAdmin = false }: 
   useEffect(() => { const timer = window.setInterval(() => setAgora(Date.now()), 15000);
     return () => window.clearInterval(timer); }, []);
   const bloqueada = osBloqueada(ordem, agora);
-  const podeEditar = !bloqueada && !!fiscal &&
-    (isAdmin || ordem.fiscal_abertura === fiscal.id);
+  const podeEditar = !bloqueada && !!fiscal && ordem.fiscal_abertura === fiscal.id;
   const carregarHistorico = useCallback(async () => {
     setErroHistorico(false);
     const { data, error } = await supabase.from('os_historico')
@@ -101,7 +100,7 @@ export function FluxoOrdemServico({ ordem, fiscal, onChange, isAdmin = false }: 
       onChange(salva); setSemAuto(false); setMensagem('Decisão de não emitir registrada. A OS continua no mesmo estado; conclua quando terminar.');
     }} />}
     {etapa && fiscal && <FormularioEtapa key={`${ordem.id}-${etapa}-${ordem.versao}`} ordem={ordem} fiscal={fiscal}
-      etapa={etapa} bloqueada={bloqueada} isAdmin={isAdmin} onCancel={() => setEtapa(null)}
+      etapa={etapa} bloqueada={bloqueada} onCancel={() => setEtapa(null)}
       onSave={(salva) => { onChange(salva); setEtapa(null); setMensagem('Etapa salva no sistema e registrada no histórico.'); }} />}
     {ordem.fluxo.decisao_auto && <article className="form-card compact">
       <b>Decisão registrada sobre o auto</b>
@@ -140,8 +139,8 @@ export function FluxoOrdemServico({ ordem, fiscal, onChange, isAdmin = false }: 
   </section>;
 }
 
-function FormularioEtapa({ ordem, fiscal, etapa, bloqueada, onCancel, onSave, isAdmin }: {
-  ordem: OrdemComFluxo; fiscal: Fiscal; etapa: EtapaOS; bloqueada: boolean; isAdmin: boolean;
+function FormularioEtapa({ ordem, fiscal, etapa, bloqueada, onCancel, onSave }: {
+  ordem: OrdemComFluxo; fiscal: Fiscal; etapa: EtapaOS; bloqueada: boolean;
   onCancel: () => void; onSave: (ordem: OrdemComFluxo) => void;
 }) {
   const original = etapa === 'editar' ? { requerente: ordem.requerente, descricao: ordem.descricao,
@@ -165,11 +164,11 @@ function FormularioEtapa({ ordem, fiscal, etapa, bloqueada, onCancel, onSave, is
   const carregarDenuncias = useCallback(async () => {
     setErroDenuncias(false);
     let query = supabase.from('ocorrencias').select(OCCURRENCE_COLUMNS).order('created_at', { ascending: false });
-    if (!isAdmin) query = query.eq('fiscal_registrou', fiscal.id);
+    query = query.eq('fiscal_registrou', fiscal.id);
     const { data, error } = await query;
     if (error) { setErroDenuncias(true); return; }
     setDenuncias((data ?? []) as Occurrence[]);
-  }, [fiscal.id, isAdmin]);
+  }, [fiscal.id]);
   useEffect(() => { if (etapa === 'editar') void carregarDenuncias(); }, [etapa, carregarDenuncias]);
   function campo(nome: string, titulo: string, tipo = 'text', obrigatorio = true) {
     return <label key={nome}>{titulo}{tipo === 'textarea' ?

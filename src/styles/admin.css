@@ -166,6 +166,9 @@
 .auth-card ol { margin: 0 0 16px; padding-left: 22px; color: var(--texto-suave); font-size: 13px; line-height: 1.7; }
 .auth-card code { padding: 1px 4px; border-radius: 4px; background: var(--rebaixado); color: var(--azul-texto); font-size: 11px; }
 
+.rascunho-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 12px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 11px; background: var(--azul-fundo); color: var(--azul-texto); font-size: 12px; line-height: 1.45; }
+.rascunho-status .ghost-button { flex: 0 0 auto; min-height: 36px; }
+.rascunho-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .message-page-card { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-g); padding: 12px; }
 .message-page-history { max-height: min(58vh, 620px); min-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 6px 2px 14px; }
 .message-page-item { display: flex; }

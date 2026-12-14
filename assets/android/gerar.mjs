@@ -19,21 +19,21 @@ import { dirname, join } from 'node:path';
 
 import sharp from 'sharp';
 
-import { CORES, ESCUDO, LIMITES_DO_ESCUDO, svgIcone } from '../../src/lib/marca.ts';
+import { CORES, CONFIRMACAO, MARCADOR, LIMITES_DO_MARCADOR, svgIcone } from '../../src/lib/marca.ts';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RES = join(RAIZ, 'android', 'app', 'src', 'main', 'res');
 
-const B = LIMITES_DO_ESCUDO;
+const B = LIMITES_DO_MARCADOR;
 const CENTRO_X = (B.minX + B.maxX) / 2;
 const CENTRO_Y = (B.minY + B.maxY) / 2;
 const ALTURA = B.maxY - B.minY;
 
-/** A confirmação vazada dentro do escudo, usada nos vetores do Android. */
-const CONFIRMACAO_ANDROID = 'M22.6 34.2 29.4 41 42 28.2';
+/** A confirmação vazada dentro do marcador, usada nos vetores do Android. */
+const CONFIRMACAO_ANDROID = CONFIRMACAO;
 
 /**
- * O escudo em vetor do Android, centrado numa moldura quadrada de `lado` dp,
+ * O marcador em vetor do Android, centrado numa moldura quadrada de `lado` dp,
  * ocupando `alvo` dp de altura.
  *
  * Sem gradiente de propósito: gradiente em `VectorDrawable` só funciona a
@@ -42,7 +42,7 @@ const CONFIRMACAO_ANDROID = 'M22.6 34.2 29.4 41 42 28.2';
  * sairia. Traço branco sobre o azul da marca dá o mesmo reconhecimento sem
  * depender da versão.
  */
-function vetorDoEscudo(lado, alvo, espessura) {
+function vetorDoMarcador(lado, alvo, espessura) {
   const escala = (alvo / ALTURA).toFixed(4);
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- Gerado por \`npm run marca:android\` — a fonte é src/lib/marca.ts. -->
@@ -60,7 +60,7 @@ function vetorDoEscudo(lado, alvo, espessura) {
             android:translateX="${-CENTRO_X}"
             android:translateY="${-CENTRO_Y}">
             <path
-                android:pathData="${ESCUDO}"
+                android:pathData="${MARCADOR}"
                 android:strokeColor="#FFFFFF"
                 android:strokeWidth="${espessura}"
                 android:strokeLineJoin="round" />
@@ -115,7 +115,7 @@ function gerarAdaptativo() {
   // Do Android 8 em diante o sistema recorta o ícone na forma que o aparelho
   // usa (círculo, gota, quadrado arredondado). A zona segura é um círculo de
   // 66dp dentro da moldura de 108dp: o desenho precisa caber aí dentro, senão
-  // as pontas do escudo aparecem cortadas em alguns aparelhos.
+  // as pontas do marcador aparecem cortadas em alguns aparelhos.
   const pasta = join(RES, 'mipmap-anydpi-v26');
   mkdirSync(pasta, { recursive: true });
   for (const nome of ['ic_launcher', 'ic_launcher_round']) {
@@ -135,7 +135,7 @@ function gerarAdaptativo() {
   // 58dp de 108dp: dentro da zona segura de 66dp, com folga para o traço.
   writeFileSync(
     join(RES, 'drawable', 'ic_launcher_foreground.xml'),
-    vetorDoEscudo(108, 58, 5.4),
+    vetorDoMarcador(108, 58, 5.4),
     'utf8',
   );
 
@@ -167,7 +167,7 @@ function gerarAbertura() {
   }
 
   // Fundo desenhado por forma, e não por bitmap esticado: bitmap esticado
-  // deforma o desenho — o escudo viraria uma elipse em tela de proporção
+  // deforma o desenho — o marcador viraria uma elipse em tela de proporção
   // diferente da imagem.
   writeFileSync(
     join(drawable, 'splash_fundo.xml'),
@@ -180,7 +180,7 @@ function gerarAbertura() {
     'utf8',
   );
 
-  writeFileSync(join(drawable, 'splash_escudo.xml'), vetorDoEscudo(96, 68, 5.4), 'utf8');
+  writeFileSync(join(drawable, 'splash_marcador.xml'), vetorDoMarcador(96, 68, 5.4), 'utf8');
 
   // A abertura tem DUAS versões de propósito, e a razão é uma limitação do
   // Android:
@@ -188,10 +188,10 @@ function gerarAbertura() {
   //   * `android:gravity` em camada de `layer-list` só existe a partir do
   //     Android 6 (API 23). Antes disso, a camada é desenhada no canto
   //     superior esquerdo;
-  //   * o escudo é um desenho vetorial, e `<bitmap>` dentro de `layer-list` só
+  //   * o marcador é um desenho vetorial, e `<bitmap>` dentro de `layer-list` só
   //     aceita imagem — colocar vetor ali é erro de compilação do aapt2.
   //
-  // Então: do Android 6 em diante, fundo sólido + escudo centrado; no Android 5,
+  // Então: do Android 6 em diante, fundo sólido + marcador centrado; no Android 5,
   // só o fundo da marca. Do Android 12 em diante quem desenha a abertura é o
   // próprio sistema (com o ícone do aplicativo sobre o fundo definido no tema),
   // e aí não há nada a fazer aqui.
@@ -212,12 +212,12 @@ function gerarAbertura() {
     join(v23, 'splash.xml'),
     `<?xml version="1.0" encoding="utf-8"?>
 <!-- Gerado por \`npm run marca:android\`.
-     Fundo preenche a tela, escudo fica centrado em tamanho fixo — quem
+     Fundo preenche a tela, marcador fica centrado em tamanho fixo — quem
      posiciona é o sistema, então não há deformação em tela de proporção
      diferente (que é o que acontece com imagem esticada). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/splash_fundo" />
-    <item android:drawable="@drawable/splash_escudo" android:gravity="center" />
+    <item android:drawable="@drawable/splash_marcador" android:gravity="center" />
 </layer-list>
 `,
     'utf8',

@@ -142,12 +142,42 @@ export default {
       t.eq(os.status, 'Concluída'); t.ok(!os.fluxo.auto_id);
       t.eq(Date.parse(os.edicao_ate)-Date.parse(os.concluida_em),48*3600000);
     });
-    await t.test('admin pode consultar o histórico global e corrigir OS dentro do prazo, sem apagar a autoria', async () => {
+    await t.test('admin pode analisar OS e histórico global, mas não alterar as etapas do fiscal', async () => {
+      // Reaplica a camada de permissões mais recente após os scripts de
+      // isolamento legados executados acima, que ainda permitem correção admin.
+      await applyRepoSql(db, 'supabase/migrations/20261214000000_admin_work_readonly_and_brand.sql');
       const id = casos[IDS.active].os.id;
       const os = (await as(IDS.admin, 'SELECT * FROM public.ordens_servico WHERE id=$1',[id])).rows[0];
-      const salva = (await as(IDS.admin,'SELECT * FROM public.salvar_etapa_os($1,$2,$3,$4)',[id,os.versao,'concluir',JSON.stringify({texto:'Correção administrativa identificada no histórico.'})])).rows[0];
-      t.eq(salva.fiscal_abertura,IDS.active); t.eq(salva.edicao_ate,os.edicao_ate);
+      t.ok(os, 'admin consegue consultar a OS');
+      t.ok((await as(IDS.admin, 'SELECT * FROM public.os_historico WHERE os_id=$1',[id])).rows.length >= 1,
+        'admin consegue consultar o histórico completo');
+      await t.denies(() => as(IDS.admin,'SELECT * FROM public.salvar_etapa_os($1,$2,$3,$4)',
+        [id,os.versao,'concluir',JSON.stringify({texto:'Tentativa administrativa de alterar o trabalho.'})]));
+      await t.denies(() => as(IDS.admin,"SELECT * FROM public.decidir_auto_os($1,$2,false,'Admin não pode decidir pelo fiscal.')",[id,os.versao]));
+      await t.deniedOrEmpty(() => as(IDS.admin,"UPDATE public.ordens_servico SET descricao='Alteração direta' WHERE id=$1 RETURNING id",[id]),
+        'também não altera diretamente pela tabela');
       t.eq((await as(IDS.other,'SELECT * FROM public.os_historico WHERE os_id=$1',[id])).rows.length,0);
+    });
+
+    await t.test('admin consulta ocorrências de todos, mas só o autor altera descrição ou status', async () => {
+      const id = casos[IDS.active].occ;
+      t.eq((await as(IDS.admin,'SELECT id FROM public.ocorrencias WHERE id=$1',[id])).rows.length,1);
+      await t.denies(() => as(IDS.admin,"SELECT public.update_occurrence_status($1,'Arquivada','tentativa do admin')",[id]));
+      await t.deniedOrEmpty(() => as(IDS.admin,"UPDATE public.ocorrencias SET descricao='Alteração direta do administrador' WHERE id=$1 RETURNING id",[id]),
+        'alteração direta de ocorrência pelo administrador');
+      const { rows } = await as(IDS.active,'SELECT descricao,status FROM public.ocorrencias WHERE id=$1',[id]);
+      t.eq(rows[0].descricao, 'Buraco de grande porte na pista, com risco para veículos e pedestres.');
+      t.eq(rows[0].status, 'Aberta');
+    });
+
+    await t.test('novo SQL de acesso pode ser reaplicado sem alterar dados e remove admins do diretório', async () => {
+      const antes = await db.owner('SELECT (SELECT count(*) FROM public.fiscais)::int AS fiscais, (SELECT count(*) FROM public.ocorrencias)::int AS ocorrencias, (SELECT count(*) FROM public.ordens_servico)::int AS ordens');
+      await applyRepoSql(db, 'supabase/migrations/20261214000000_admin_work_readonly_and_brand.sql');
+      await applyRepoSql(db, 'supabase/migrations/20261214000000_admin_work_readonly_and_brand.sql');
+      const depois = await db.owner('SELECT (SELECT count(*) FROM public.fiscais)::int AS fiscais, (SELECT count(*) FROM public.ocorrencias)::int AS ocorrencias, (SELECT count(*) FROM public.ordens_servico)::int AS ordens');
+      t.eq(depois.rows, antes.rows, 'registros operacionais preservados');
+      const diretorio = await as(IDS.admin, 'SELECT id FROM public.get_fiscal_directory()');
+      t.eq(diretorio.rows.some((linha) => linha.id === IDS.admin), false, 'administrador fora do diretório de fiscais');
     });
     await t.test('upgrade real do schema anterior preserva dados e fecha a leitura compartilhada', async () => {
       const legado = await createDatabase({ source: 'migrations', lastMigration: '20261022000000_os_auto_decision.sql' });
