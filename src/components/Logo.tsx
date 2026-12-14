@@ -2,7 +2,7 @@
 // SIFAU — A marca dentro do aplicativo
 // ============================================================================
 // Estes componentes desenham o MESMO desenho de `src/lib/marca.ts` — as formas
-// vêm de `desenhoDoEscudo()`, e não são redesenhadas aqui. É o que impede a
+// vêm de `desenhoDoMarcador()`, e não são redesenhadas aqui. É o que impede a
 // marca que aparece na tela de divergir da marca que sai em arquivo (`public/`),
 // que é o que a landing page, o splash e a impressão vão usar.
 //
@@ -10,35 +10,34 @@
 // verdade, com a fonte que o aplicativo já carrega (`src/fonts.ts`), herda as
 // cores do tema e não custa um arquivo separado para aparecer.
 //
-// Por que não usar um ícone pronto (como era, com o `ShieldCheck` do
-// lucide-react): a marca do sistema não é ícone de biblioteca. O escudo com
-// confirmação continua sendo a forma — agora desenhada para o SIFAU, com a
-// avenida e o furo do pino, que é o que liga a marca à fiscalização urbana.
+// O símbolo é único em todas as telas: marcador de localização com confirmação,
+// para comunicar fiscalização urbana sem os detalhes pequenos que confundiam
+// o ícone anterior.
 // ============================================================================
 
 import { useId } from 'react';
 
 import {
   CORES,
-  ESCUDO,
+  MARCADOR,
   FAMILIA_TEXTO,
   FAMILIA_TITULO,
   TAGLINE,
-  desenhoDoEscudo,
+  desenhoDoMarcador,
   type Forma,
 } from '../lib/marca';
 
-/** Os `<defs>` de um desenho: gradiente e o recorte do escudo. */
+/** Os `<defs>` de um desenho: gradiente e o recorte do marcador. */
 function Definicoes({ idGradiente, idRecorte }: { idGradiente: string; idRecorte: string }) {
   return (
     <defs>
-      {/* `userSpaceOnUse` para o gradiente cair igual no escudo e nos vazados. */}
+      {/* `userSpaceOnUse` para o gradiente cair igual no marcador e nos vazados. */}
       <linearGradient id={idGradiente} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64" y2="64">
         <stop offset="0" stopColor={CORES.azulVivo} />
         <stop offset="1" stopColor={CORES.azulNoite} />
       </linearGradient>
       <clipPath id={idRecorte}>
-        <path d={ESCUDO} />
+        <path d={MARCADOR} />
       </clipPath>
     </defs>
   );
@@ -70,9 +69,9 @@ function FormaDesenhada({ forma, idGradiente }: { forma: Forma; idGradiente: str
   );
 }
 
-/** O desenho do escudo, com o recorte aplicado. */
-function Escudo({ idGradiente, idRecorte }: { idGradiente: string; idRecorte: string }) {
-  const formas = desenhoDoEscudo();
+/** O desenho do marcador, com o recorte aplicado. */
+function Marcador({ idGradiente, idRecorte }: { idGradiente: string; idRecorte: string }) {
+  const formas = desenhoDoMarcador();
   return (
     <g clipPath={`url(#${idRecorte})`}>
       {formas.map((forma, indice) => (
@@ -83,7 +82,7 @@ function Escudo({ idGradiente, idRecorte }: { idGradiente: string; idRecorte: st
 }
 
 /**
- * Escudo da marca — símbolo sozinho, para espaços quadrados.
+ * Marcador da marca — símbolo sozinho, para espaços quadrados.
  *
  * `titulo` vazio deixa o desenho puramente decorativo para leitor de tela: é o
  * caso de quando ele acompanha o texto "SIFAU" em HTML, e anunciar a marca duas
@@ -115,7 +114,7 @@ export function SifauSimbolo({
       aria-hidden={titulo ? undefined : true}
     >
       <Definicoes idGradiente={gradiente} idRecorte={recorte} />
-      <Escudo idGradiente={gradiente} idRecorte={recorte} />
+      <Marcador idGradiente={gradiente} idRecorte={recorte} />
     </svg>
   );
 }
@@ -150,7 +149,7 @@ export function SifauMarcaVertical({
     >
       <Definicoes idGradiente={gradiente} idRecorte={recorte} />
       <g transform="translate(64 4) scale(1.4375)">
-        <Escudo idGradiente={gradiente} idRecorte={recorte} />
+        <Marcador idGradiente={gradiente} idRecorte={recorte} />
       </g>
       <text
         x="110"

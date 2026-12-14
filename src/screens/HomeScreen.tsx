@@ -11,9 +11,11 @@ import { OccurrenceDetail } from '@/screens/OccurrenceDetail';
 export function HomeScreen({
   fiscal,
   onNavigate,
+  isAdmin = false,
 }: {
   fiscal: Fiscal | null;
   onNavigate: (s: Screen) => void;
+  isAdmin?: boolean;
 }) {
   const [items, setItems] = useState<Occurrence[]>([]);
   const [status, setStatus] = useState('Todos');
@@ -56,7 +58,7 @@ export function HomeScreen({
   const bairros = [...new Set(items.map((i) => i.bairro))];
 
   if (detail) {
-    return <OccurrenceDetail item={detail} fiscal={fiscal} onClose={() => { setDetail(null); load(); }} />;
+    return <OccurrenceDetail item={detail} fiscal={fiscal} isAdmin={isAdmin} onClose={() => { setDetail(null); load(); }} />;
   }
 
   return (

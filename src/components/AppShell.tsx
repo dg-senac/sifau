@@ -75,7 +75,7 @@ export function AppShell({
       </header>
 
       <main className="main-content">
-        {isAdmin && <div className="admin-scope-banner" role="note"><ShieldCheck size={18} aria-hidden="true" /><span><b>Modo administrador</b>Você pode consultar registros gerais. As contas comuns acessam somente seus próprios dados.</span></div>}
+        {isAdmin && <div className="admin-scope-banner" role="note"><ShieldCheck size={18} aria-hidden="true" /><span><b>Modo administrador</b>Você pode analisar registros e gerenciar a equipe. Só o fiscal autor pode alterar o próprio trabalho.</span></div>}
         <SyncBanner />
         <div className="screen-transition" key={screen}>
           {children}
