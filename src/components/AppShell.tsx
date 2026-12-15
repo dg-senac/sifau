@@ -5,6 +5,7 @@ import {
   LogOut,
   Menu as MenuIcon,
   MapPinned,
+  Palette,
   MessageSquare,
   Plus,
   FileCheck2,
@@ -24,7 +25,7 @@ import { FiscalAvatar } from '@/components/FiscalAvatar';
 // O painel administrativo é alcançado pela lista "Mais" (e pelo menu lateral),
 // e por isso conta como parte desse grupo: sem ele, a barra de baixo ficava
 // sem nenhum item marcado enquanto o administrador estava no painel.
-const MORE_GROUP: Screen[] = ['more', 'admin', 'profile', 'notifications', 'messages', 'map', 'users', 'audit', 'documents'];
+const MORE_GROUP: Screen[] = ['more', 'admin', 'profile', 'appearance', 'notifications', 'messages', 'map', 'users', 'audit', 'documents'];
 
 export function AppShell({
   fiscal,
@@ -153,6 +154,9 @@ export function AppShell({
             </button>
             <button className="drawer-link" onClick={() => change('profile')}>
               <UserCog size={19} /> Meu perfil
+            </button>
+            <button className="drawer-link" onClick={() => change('appearance')}>
+              <Palette size={19} /> Aparência
             </button>
             <button className="drawer-link logout" onClick={() => void signOut()}>
               <LogOut size={19} /> Encerrar sessão

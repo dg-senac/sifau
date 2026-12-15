@@ -19,6 +19,7 @@ import { NoticeCard } from '@/components/ui';
 import { buildFotoPerfilPath, getSignedUrl, uploadAnexo, urlComCacheBuster } from '@/lib/storage';
 import { fileUtils } from '@/lib/fileUtils';
 import { ProfilePhotoCropper } from '@/components/ProfilePhotoCropper';
+import { PhotoSourceDialog } from '@/components/PhotoSourceDialog';
 
 /** Data da conta no formato da tela (`11/12/2026`), sem depender do fuso do aparelho. */
 function formatarDataDaConta(iso: string | undefined): string | null {
@@ -69,10 +70,12 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [fotoPrevia, setFotoPrevia] = useState<string | null>(null);
   const [arquivoParaRecorte, setArquivoParaRecorte] = useState<File | null>(null);
+  const [mostrarOpcoesFoto, setMostrarOpcoesFoto] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [erroFoto, setErroFoto] = useState('');
   const tentativasUrlFoto = useRef(0);
   const inputFotoRef = useRef<HTMLInputElement>(null);
+  const inputSelfieRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setNome(fiscal?.nome ?? '');
@@ -141,6 +144,7 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
     const arquivo = event.target.files?.[0];
     // Permite escolher o mesmo arquivo de novo depois de um erro.
     event.target.value = '';
+    setMostrarOpcoesFoto(false);
     if (!arquivo || !fiscal) return;
 
     setErroFoto('');
@@ -290,9 +294,10 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
           <button
             type="button"
             className="conta-avatar-botao"
-            onClick={() => inputFotoRef.current?.click()}
+            onClick={() => setMostrarOpcoesFoto(true)}
             disabled={enviandoFoto || !fiscal}
             aria-label="Alterar foto de perfil"
+            aria-haspopup="dialog"
             title="Alterar foto de perfil"
           >
             {fotoExibida ? (
@@ -316,6 +321,15 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
             className="sr-only"
             onChange={selecionarFoto}
             aria-label="Escolher foto de perfil"
+          />
+          <input
+            ref={inputSelfieRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="user"
+            className="sr-only"
+            onChange={selecionarFoto}
+            aria-label="Tirar selfie com a câmera frontal"
           />
           <div className="conta-info">
             <b>{fiscal?.nome ?? 'Fiscal'}</b>
@@ -350,6 +364,12 @@ export function ProfileScreen({ fiscal, onUpdated }: { fiscal: Fiscal | null; on
           <p className="conta-dica">{enviandoFoto ? 'Enviando foto...' : 'Toque na foto para alterar'}</p>
         )}
       </section>
+
+      {mostrarOpcoesFoto && <PhotoSourceDialog
+        onChooseFile={() => inputFotoRef.current?.click()}
+        onTakeSelfie={() => inputSelfieRef.current?.click()}
+        onCancel={() => setMostrarOpcoesFoto(false)}
+      />}
 
       {arquivoParaRecorte && <ProfilePhotoCropper
         file={arquivoParaRecorte}

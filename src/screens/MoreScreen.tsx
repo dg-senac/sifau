@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, FileCheck2, FileText, LogOut, Map, MessageSquare, ShieldCheck, User, Users } from 'lucide-react';
+import { Bell, ChevronRight, FileCheck2, FileText, LogOut, Map, MessageSquare, Palette, ShieldCheck, User, Users } from 'lucide-react';
 import { signOut } from '@/lib/authActions';
 import { Fiscal, Screen } from '@/lib/types';
 import { PageTitle } from '@/components/ui';
@@ -22,6 +22,7 @@ export function MoreScreen({
       ? [{ id: 'admin' as Screen, label: 'Painel Administrativo', desc: 'Aprovar contas e gerenciar os registros gerais', icon: ShieldCheck }]
       : []),
     { id: 'profile', label: 'Meu perfil', desc: 'Dados pessoais e notificações', icon: User },
+    { id: 'appearance', label: 'Aparência', desc: 'Tema, acessibilidade e informações legais', icon: Palette },
     { id: 'notifications', label: 'Notificações', desc: 'Avisos, prazos e status', icon: Bell, badge: unreadCount },
     { id: 'messages', label: 'Mensagens', desc: 'Conversa com a administração', icon: MessageSquare },
     { id: 'map', label: 'Mapa da cidade', desc: 'Ocorrências geolocalizadas', icon: Map },
