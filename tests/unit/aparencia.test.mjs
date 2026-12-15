@@ -18,8 +18,9 @@ test('Aparência permite escolher e indicar o tema ativo usando a preferência g
   assert.match(tela, /salvarPreferenciasAcessibilidade/);
 });
 
-test('preferências levam a configurações reais, política pública e expõem o estado do suporte', () => {
-  assert.match(tela, /onNavigate\('profile'\)/);
+test('notificações ficam em um único lugar no perfil; aparência mantém acessibilidade e links legais', () => {
+  assert.doesNotMatch(tela, /Notificações/);
+  assert.match(perfil, /<h2>Notificações<\/h2>/);
   assert.match(tela, /href="#\/privacidade"/);
   assert.match(tela, /Temporariamente indisponível/);
   assert.match(rotas, /'appearance'/);

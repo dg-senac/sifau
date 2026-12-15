@@ -11,6 +11,7 @@ import { AdminStats, FiscalCard } from './admin/AdminStats';
 import { AdminChatModal } from './admin/AdminChatModal';
 import { AdminBanModal } from './admin/AdminBanModal';
 import { AdminLogsModal } from './admin/AdminLogsModal';
+import { FiscalProfileModal } from './admin/FiscalProfileModal';
 import { AdminNovaContaModal, type NovaConta } from './admin/AdminNovaContaModal';
 import { useAdminData, type FiscalWithStatus } from './admin/useAdminData';
 import { useAdminChat } from './admin/useAdminChat';
@@ -33,6 +34,7 @@ export function AdminScreen() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'online' | 'offline'>('all');
   const [selectedFiscal, setSelectedFiscal] = useState<FiscalWithStatus | null>(null);
   const [showChat, setShowChat] = useState(false);
+  const [showFiscalProfile, setShowFiscalProfile] = useState(false);
   const [showBanModal, setShowBanModal] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
   const [mostrarExportacao, setMostrarExportacao] = useState(false);
@@ -45,7 +47,7 @@ export function AdminScreen() {
   const {
     logs, loadLogs, setFiscalActive, criarFiscal, banUser, unbanUser, logout,
   } = useAdminAcoes(loadData, setActionMessage);
-  const chat = useAdminChat(selectedFiscal?.id, setActionMessage);
+  const chat = useAdminChat(showChat ? selectedFiscal?.id : undefined, setActionMessage);
 
   // Filtro local: os dados já vieram agregados do banco.
   const filteredFiscais = useMemo(() => {
@@ -193,7 +195,7 @@ export function AdminScreen() {
 
         <div className="admin-context-note" role="note">
           <Info size={17} aria-hidden="true" />
-          <p><b>Gestão da equipe</b>Administre contas e converse com os fiscais. Os registros ficam disponíveis para consulta, mas só o autor pode alterá-los.</p>
+          <p><b>Gestão da equipe</b>Abra “Ver perfil completo” em um fiscal para consultar dados, atividades, chat e controles de acesso. Os registros ficam disponíveis para consulta, mas só o autor pode alterá-los.</p>
         </div>
 
         <div className="admin-filters">
@@ -252,6 +254,7 @@ export function AdminScreen() {
                 fiscal={fiscal}
                 onToggleActive={() => void setFiscalActive(fiscal, !fiscal.ativo)}
                 onOpenChat={() => { setSelectedFiscal(fiscal); setShowChat(true); }}
+                onOpenProfile={() => { setSelectedFiscal(fiscal); setShowFiscalProfile(true); }}
                 onBan={() => { setSelectedFiscal(fiscal); setShowBanModal(true); }}
                 onUnban={() => void unbanUser(fiscal.id)}
               />
@@ -259,6 +262,17 @@ export function AdminScreen() {
           )}
         </div>
         </>
+      )}
+
+      {showFiscalProfile && selectedFiscal && (
+        <FiscalProfileModal
+          fiscal={selectedFiscal}
+          onClose={() => setShowFiscalProfile(false)}
+          onOpenChat={() => setShowChat(true)}
+          onToggleActive={() => void setFiscalActive(selectedFiscal, !selectedFiscal.ativo)}
+          onBan={() => setShowBanModal(true)}
+          onUnban={() => void unbanUser(selectedFiscal.id)}
+        />
       )}
 
       {showChat && selectedFiscal && (

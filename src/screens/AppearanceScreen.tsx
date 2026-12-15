@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import {
-  Bell, Check, ChevronDown, ChevronRight, Eye, FileText, Headphones,
+  Check, ChevronDown, ChevronRight, Eye, FileText, Headphones,
   LockKeyhole, Moon, Palette, Phone, Sun, TriangleAlert,
 } from 'lucide-react';
 import { CHAVE_TEMA, trocarTema, type Tema } from '@/lib/tema';
 import { aplicarPreferenciasAcessibilidade, CHAVE_ACESSIBILIDADE, lerPreferenciasAcessibilidade, salvarPreferenciasAcessibilidade } from '@/lib/acessibilidade';
-import type { Screen } from '@/lib/types';
 
 function observarTema(onChange: () => void) {
   const aoMudarStorage = (event: StorageEvent) => {
@@ -44,7 +43,7 @@ function acessibilidadeAtual(): string {
   return `${raiz.dataset.tamanhoTexto === 'grande' ? 'grande' : 'normal'}|${raiz.dataset.altoContraste === 'sim' ? 'sim' : 'nao'}`;
 }
 
-export function AppearanceScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
+export function AppearanceScreen() {
   const tema = useSyncExternalStore(observarTema, temaAtual, () => 'claro');
   const [tamanhoTexto, altoContraste] = useSyncExternalStore(observarAcessibilidade, acessibilidadeAtual, () => 'normal|nao').split('|');
 
@@ -101,21 +100,7 @@ export function AppearanceScreen({ onNavigate }: { onNavigate: (screen: Screen) 
         <p className="appearance-hint">O tema é aplicado imediatamente em todo o aplicativo e salvo automaticamente.</p>
       </section>
 
-      <section className="appearance-accordions" aria-label="Preferências">
-        <details className="appearance-accordion">
-          <summary>
-            <Bell size={20} aria-hidden="true" />
-            <span>Notificações</span>
-            <ChevronDown className="appearance-chevron" size={19} aria-hidden="true" />
-          </summary>
-          <div className="appearance-accordion-content">
-            <p>Configure os avisos de prazos e outras preferências de notificação no seu perfil.</p>
-            <button type="button" className="appearance-inline-link" onClick={() => onNavigate('profile')}>
-              Abrir preferências do perfil <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </details>
-
+      <section className="appearance-accordions" aria-label="Acessibilidade">
         <details className="appearance-accordion">
           <summary>
             <Eye size={20} aria-hidden="true" />

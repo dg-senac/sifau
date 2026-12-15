@@ -393,7 +393,7 @@ function App() {
       case 'profile':
         return <ProfileScreen fiscal={fiscal} onUpdated={loadFiscal} />;
       case 'appearance':
-        return <AppearanceScreen onNavigate={setScreen} />;
+        return <AppearanceScreen />;
       case 'notifications':
         return <NotificationsScreen fiscal={fiscal} onNavigate={setScreen} />;
       case 'messages':

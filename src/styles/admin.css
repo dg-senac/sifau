@@ -480,3 +480,63 @@
   .admin-stats .stat-card strong { font-size: 22px; }
   .fiscal-actions .action-button { font-size: 9px; }
 }
+
+.fiscal-profile-link { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; min-height: 34px; margin-top: 1px; padding: 0 9px; border: 1px solid var(--borda-azul); border-radius: 8px; background: var(--azul-tenue); color: var(--azul-texto); font-size: 11px; font-weight: 700; }
+.fiscal-profile-link:hover { border-color: var(--borda-destacada); background: var(--azul-fundo); }
+.fiscal-profile-overlay { padding: 16px; }
+.fiscal-profile-modal { width: min(860px, 96vw); max-height: min(92dvh, 900px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--borda); border-radius: 18px; background: var(--superficie); color: var(--texto); box-shadow: 0 24px 64px var(--sombra-flutuante); }
+.fiscal-profile-header { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--divisoria); }
+.fiscal-profile-avatar { width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; border-radius: 14px; background: var(--azul-fundo); color: var(--azul); }
+.fiscal-profile-heading { flex: 1; min-width: 0; }
+.fiscal-profile-heading p { margin: 0 0 2px; color: var(--texto-tenue); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.fiscal-profile-heading h2 { margin: 0; color: var(--texto-forte); font: 600 19px/1.25 var(--fonte-titulo); overflow-wrap: anywhere; }
+.fiscal-profile-heading > span { display: block; margin-top: 3px; color: var(--texto-tenue); font-size: 12px; overflow-wrap: anywhere; }
+.fiscal-profile-body { min-height: 0; overflow-y: auto; padding: 16px 18px; }
+.fiscal-profile-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.fiscal-profile-info > div { min-width: 0; display: grid; align-content: start; gap: 4px; padding: 10px 11px; border: 1px solid var(--borda); border-radius: 11px; background: var(--fundo); }
+.fiscal-profile-info > div > span { color: var(--texto-tenue); font-size: 10px; font-weight: 700; }
+.fiscal-profile-info > div > b, .fiscal-profile-info > div > a { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--texto-forte); font-size: 12px; overflow-wrap: anywhere; }
+.fiscal-profile-info > div > a { color: var(--azul-texto); text-decoration: none; }
+.fiscal-profile-info .is-active { color: var(--verde-texto); }
+.fiscal-profile-info .is-suspended { color: var(--vermelho-texto); }
+.fiscal-profile-info .fiscal-profile-ban-info { grid-column: 1 / -1; border-color: var(--vermelho-borda); background: var(--vermelho-fundo); }
+.fiscal-profile-ban-info > b, .fiscal-profile-ban-info > small { color: var(--vermelho-texto) !important; }
+.fiscal-profile-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.fiscal-profile-summary > div { min-width: 0; display: grid; grid-template-columns: 20px minmax(0,1fr); align-items: center; gap: 2px 7px; padding: 11px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); color: var(--azul-texto); }
+.fiscal-profile-summary b { color: var(--texto-forte); font: 700 20px/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.fiscal-profile-summary span { grid-column: 1 / -1; color: var(--texto-tenue); font-size: 10px; line-height: 1.35; }
+.fiscal-profile-history { display: grid; gap: 12px; }
+.fiscal-profile-section { min-width: 0; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); }
+.fiscal-profile-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.fiscal-profile-section-heading h3 { margin: 0; color: var(--texto-forte); font: 600 14px/1.3 var(--fonte-titulo); }
+.fiscal-profile-section-heading > span { flex: 0 0 auto; color: var(--texto-tenue); font-size: 10px; }
+.fiscal-profile-activity { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fiscal-profile-activity li { min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 9px; border-radius: 8px; background: var(--fundo); }
+.fiscal-profile-activity li > span { min-width: 0; display: grid; gap: 3px; }
+.fiscal-profile-activity li b { color: var(--texto-forte); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.fiscal-profile-activity li small { color: var(--texto-suave); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.fiscal-profile-activity li time { flex: 0 0 auto; color: var(--texto-tenue); font-size: 10px; white-space: nowrap; }
+.fiscal-profile-empty, .fiscal-profile-caption { margin: 7px 0 0; color: var(--texto-tenue); font-size: 10px; line-height: 1.45; }
+.fiscal-profile-loading { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 120px; color: var(--texto-tenue); font-size: 12px; }
+.fiscal-profile-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--divisoria); background: var(--superficie); }
+.fiscal-profile-actions .action-button { width: auto; min-width: 105px; height: 42px; padding: 0 12px; font-size: 11px; font-weight: 700; }
+.fiscal-profile-actions .icon-button { width: 42px; height: 42px; }
+
+@media (max-width: 600px) {
+  .fiscal-profile-overlay { padding: 8px; }
+  .fiscal-profile-modal { width: 100%; max-height: 94dvh; border-radius: 15px; }
+  .fiscal-profile-header { padding: 13px; }
+  .fiscal-profile-body { padding: 12px; }
+  .fiscal-profile-info { gap: 7px; }
+  .fiscal-profile-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fiscal-profile-activity li { flex-direction: column; gap: 4px; }
+  .fiscal-profile-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px; }
+  .fiscal-profile-actions .action-button { width: 100%; min-width: 0; }
+  .fiscal-profile-actions .icon-button { justify-self: end; }
+}
+@media (max-width: 370px) {
+  .fiscal-profile-info { grid-template-columns: 1fr; }
+  .fiscal-profile-info .fiscal-profile-ban-info { grid-column: auto; }
+}
+.fiscal-profile-more { justify-self: center; min-height: 42px; margin-top: 3px; padding: 0 16px; border: 1px solid var(--borda-azul); border-radius: 10px; background: var(--azul-tenue); color: var(--azul-texto); font-size: 12px; font-weight: 700; }
+.fiscal-profile-more:hover { background: var(--azul-fundo); }
