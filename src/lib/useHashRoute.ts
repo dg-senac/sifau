@@ -18,7 +18,7 @@ import type { Screen } from '@/lib/types';
 
 const SCREENS: Screen[] = [
   'home', 'new', 'inspection', 'dashboard', 'orders', 'audit', 'users',
-  'more', 'profile', 'notifications', 'messages', 'map', 'documents', 'admin',
+  'more', 'profile', 'appearance', 'notifications', 'messages', 'map', 'documents', 'admin',
 ];
 
 function telaDoEndereco(): Screen {

@@ -222,6 +222,7 @@ export type Screen =
   | 'users'
   | 'more'
   | 'profile'
+  | 'appearance'
   | 'notifications'
   | 'messages'
   | 'map'

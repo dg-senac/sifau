@@ -25,6 +25,7 @@ const Audit = lazy(() => import('@/screens/Audit').then((module) => ({ default: 
 const UsersScreen = lazy(() => import('@/screens/UsersScreen').then((module) => ({ default: module.UsersScreen })));
 const MoreScreen = lazy(() => import('@/screens/MoreScreen').then((module) => ({ default: module.MoreScreen })));
 const ProfileScreen = lazy(() => import('@/screens/ProfileScreen').then((module) => ({ default: module.ProfileScreen })));
+const AppearanceScreen = lazy(() => import('@/screens/AppearanceScreen').then((module) => ({ default: module.AppearanceScreen })));
 const NotificationsScreen = lazy(() => import('@/screens/NotificationsScreen').then((module) => ({ default: module.NotificationsScreen })));
 const MessagesScreen = lazy(() => import('@/screens/MessagesScreen').then((module) => ({ default: module.MessagesScreen })));
 const MAP_CHUNK_RELOAD_KEY = 'sifau-map-chunk-reload';
@@ -391,6 +392,8 @@ function App() {
         return <MoreScreen fiscal={fiscal} unreadCount={unreadCount} onNavigate={setScreen} isAdmin={isAdmin} />;
       case 'profile':
         return <ProfileScreen fiscal={fiscal} onUpdated={loadFiscal} />;
+      case 'appearance':
+        return <AppearanceScreen onNavigate={setScreen} />;
       case 'notifications':
         return <NotificationsScreen fiscal={fiscal} onNavigate={setScreen} />;
       case 'messages':
