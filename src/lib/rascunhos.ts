@@ -191,3 +191,15 @@ export function useRascunho<T>(
 
   return { dados, setDados, carregando, restaurado, salvo, erro, concluir, descartar };
 }
+
+export type TipoRascunho = 'nova-ocorrencia' | 'nova-os';
+
+/** Consulta somente os identificadores disponíveis; o conteúdo fica isolado e local. */
+export async function rascunhosDisponiveis(usuarioId: string): Promise<TipoRascunho[]> {
+  const tipos: TipoRascunho[] = ['nova-ocorrencia', 'nova-os'];
+  const resultados = await Promise.allSettled(tipos.map((formulario) => ler<unknown>(usuarioId, formulario)));
+  return tipos.filter((_, indice) => {
+    const resultado = resultados[indice];
+    return resultado.status === 'fulfilled' && resultado.value !== null;
+  });
+}

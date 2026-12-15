@@ -13,6 +13,9 @@ test('Aparência permite escolher e indicar o tema ativo usando a preferência g
   assert.match(tela, /aria-pressed=\{tema === 'claro'\}/);
   assert.match(tela, /aria-pressed=\{tema === 'escuro'\}/);
   assert.match(tela, /Tema de Cores/);
+  assert.match(tela, /Tamanho do texto/);
+  assert.match(tela, /Alto contraste/);
+  assert.match(tela, /salvarPreferenciasAcessibilidade/);
 });
 
 test('preferências levam a configurações reais, política pública e expõem o estado do suporte', () => {

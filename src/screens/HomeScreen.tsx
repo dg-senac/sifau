@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  BarChart3, ChevronRight, Clock3, ListFilter, MapPin, Plus, SlidersHorizontal, X,
+  AlertTriangle, BarChart3, ChevronRight, Clock3, FileText, ListFilter, MapPin, Plus, SlidersHorizontal, X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Fiscal, Occurrence, Screen } from '@/lib/types';
 import { PageTitle, EmptyState, UrgencyBadge, Badge, SkeletonList } from '@/components/ui';
 import { OCCURRENCE_COLUMNS } from '@/lib/columns';
 import { OccurrenceDetail } from '@/screens/OccurrenceDetail';
+import { rascunhosDisponiveis } from '@/lib/rascunhos';
 
 export function HomeScreen({
   fiscal,
@@ -27,6 +28,8 @@ export function HomeScreen({
   const [compliance, setCompliance] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
   const [detail, setDetail] = useState<Occurrence | null>(null);
+  const [rascunhoOcorrencia, setRascunhoOcorrencia] = useState(false);
+  const [rascunhoOS, setRascunhoOS] = useState(false);
 
   const fiscalId = fiscal?.id;
   const load = useCallback(async () => {
@@ -55,7 +58,26 @@ export function HomeScreen({
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    let ativo = true;
+    if (!fiscalId) {
+      setRascunhoOcorrencia(false);
+      setRascunhoOS(false);
+      return () => { ativo = false; };
+    }
+    void rascunhosDisponiveis(fiscalId).then((tipos) => {
+      if (!ativo) return;
+      setRascunhoOcorrencia(tipos.includes('nova-ocorrencia'));
+      setRascunhoOS(tipos.includes('nova-os'));
+    });
+    return () => { ativo = false; };
+  }, [fiscalId]);
+
   const bairros = [...new Set(items.map((i) => i.bairro))];
+  const abertasComPrazo = items.filter((item) => !['Resolvida', 'Arquivada'].includes(item.status)
+    && Number.isFinite(new Date(item.sla_deadline).getTime()));
+  const prazosAtrasados = abertasComPrazo.filter((item) => new Date(item.sla_deadline).getTime() < Date.now());
+  const prazosEmBreve = abertasComPrazo.sort((a, b) => new Date(a.sla_deadline).getTime() - new Date(b.sla_deadline).getTime()).slice(0, 3);
 
   if (detail) {
     return <OccurrenceDetail item={detail} fiscal={fiscal} isAdmin={isAdmin} onClose={() => { setDetail(null); load(); }} />;
@@ -107,6 +129,41 @@ export function HomeScreen({
         </div>
         <ChevronRight size={20} />
       </button>
+      <button className="home-quick-action" onClick={() => onNavigate('orders')}>
+        <FileText size={19} aria-hidden="true" />
+        <span><b>Ordens de serviço</b><small>Consultar ou abrir uma nova OS</small></span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+
+      {(rascunhoOcorrencia || rascunhoOS) && (
+        <section className="home-drafts" aria-labelledby="home-drafts-title">
+          <h2 id="home-drafts-title">Retomar rascunho</h2>
+          {rascunhoOcorrencia && <button onClick={() => onNavigate('new')}>
+            <span><b>Ocorrência em andamento</b><small>Salva neste aparelho · toque para continuar</small></span><ChevronRight size={18} aria-hidden="true" />
+          </button>}
+          {rascunhoOS && <button onClick={() => onNavigate('orders')}>
+            <span><b>Ordem de serviço em andamento</b><small>Salva neste aparelho · toque para continuar</small></span><ChevronRight size={18} aria-hidden="true" />
+          </button>}
+        </section>
+      )}
+
+      {!loading && prazosEmBreve.length > 0 && (
+        <section className={`home-deadlines ${prazosAtrasados.length ? 'has-overdue' : ''}`} aria-labelledby="home-deadlines-title">
+          <div className="home-deadlines-heading">
+            <AlertTriangle size={19} aria-hidden="true" />
+            <span><b id="home-deadlines-title">Prazos de atendimento</b><small>{prazosAtrasados.length ? `${prazosAtrasados.length} prazo${prazosAtrasados.length === 1 ? '' : 's'} vencido${prazosAtrasados.length === 1 ? '' : 's'} nos registros recentes` : 'Próximos prazos nos registros recentes'}</small></span>
+          </div>
+          <div className="home-deadline-list">
+            {prazosEmBreve.map((item) => {
+              const vencido = new Date(item.sla_deadline).getTime() < Date.now();
+              return <button key={item.id} onClick={() => setDetail(item)}>
+                <span><b>{item.categoria}</b><small>{item.bairro} · {item.status}</small></span>
+                <time className={vencido ? 'overdue' : ''} dateTime={item.sla_deadline}>{vencido ? 'Vencido' : new Date(item.sla_deadline).toLocaleDateString('pt-BR')}</time>
+              </button>;
+            })}
+          </div>
+        </section>
+      )}
 
       {showFilters && (
         <div className="filter-panel" id="filtros-ocorrencias">
