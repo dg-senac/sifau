@@ -16,7 +16,7 @@ import { PageTitle, EmptyState, Badge, SkeletonList } from '@/components/ui';
 import { FluxoOrdemServico } from '@/components/FluxoOrdemServico';
 import { OS_COLUMNS, salvarEtapaOS, type OrdemComFluxo } from '@/lib/fluxoOS';
 import { capturarLocalizacao, type MotivoDeFalha } from '@/lib/geolocalizacao';
-import { useRascunho } from '@/lib/rascunhos';
+import { rascunhosDisponiveis, useRascunho } from '@/lib/rascunhos';
 
 const ERROS_GPS_OS: Record<MotivoDeFalha, string> = {
   'permissao-negada': 'Permita a localização para capturar o ponto da OS.',
@@ -35,6 +35,15 @@ export function Orders({ fiscal, isAdmin = false }: { fiscal: Fiscal | null; isA
   const [showForm, setShowForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState('Todos');
   const [detail, setDetail] = useState<OrdemComFluxo | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    if (!fiscal?.id) return () => { ativo = false; };
+    void rascunhosDisponiveis(fiscal.id).then((tipos) => {
+      if (ativo && tipos.includes('nova-os')) setShowForm(true);
+    });
+    return () => { ativo = false; };
+  }, [fiscal?.id]);
 
   const load = useCallback(async () => {
     setLoading(true);

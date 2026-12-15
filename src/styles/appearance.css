@@ -97,3 +97,35 @@ details.appearance-legal-card { display: block; padding: 6px 13px; }
 @media (prefers-reduced-motion: reduce) {
   .appearance-theme-card, .appearance-chevron, .appearance-legal-link, .photo-source-backdrop { transition: none; animation: none; }
 }
+
+.appearance-accessibility-controls { display: grid; gap: 12px; margin: 12px 0; }
+.appearance-accessibility-controls fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.appearance-accessibility-controls legend { margin-bottom: 7px; color: var(--texto-forte); font-size: 12px; font-weight: 700; }
+.appearance-choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.appearance-choice-row button { min-height: 42px; padding: 0 13px; border: 1px solid var(--borda-media); border-radius: 9px; background: var(--superficie); color: var(--texto-medio); font-size: 12px; font-weight: 700; }
+.appearance-choice-row button[aria-pressed="true"] { border-color: var(--azul-acao); background: var(--azul-fundo); color: var(--azul-texto); }
+.appearance-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 11px; background: var(--rebaixado); }
+.appearance-switch-row > span { display: grid; gap: 3px; }
+.appearance-switch-row b { color: var(--texto-forte); font-size: 12px; }
+.appearance-switch-row small { color: var(--texto-tenue); font-size: 11px; }
+.appearance-switch-row input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--azul-acao); }
+
+/* Amplia a tipografia sem alterar conteúdo ou imagem; zoom permite que a
+   interface reajuste as quebras de linha, inclusive nos componentes em px. */
+:root[data-tamanho-texto="grande"] { zoom: 1.12; }
+
+/* Reforço de contraste preservando a paleta institucional e os estados. */
+:root[data-alto-contraste="sim"] {
+  --texto: #101c2b; --texto-forte: #0b2849; --texto-medio: #263f5a;
+  --texto-suave: #304960; --texto-tenue: #354d64;
+  --borda: #718198; --borda-campo: #52677e; --borda-media: #52677e; --divisoria: #9aa8b8;
+  --azul: #064aa8; --azul-texto: #064aa8; --azul-neutro: #58718c;
+}
+:root[data-tema="escuro"][data-alto-contraste="sim"] {
+  --superficie: #080e18; --fundo: #03070d; --campo: #0b1422;
+  --rebaixado: #17263a; --rebaixado-hover: #243952;
+  --borda: #94a8c1; --borda-campo: #a6b8cc; --borda-media: #b4c3d5; --divisoria: #7388a3;
+  --texto: #ffffff; --texto-forte: #ffffff; --texto-medio: #edf4ff;
+  --texto-suave: #e1ecfa; --texto-tenue: #d2e0f2;
+  --azul: #a9d0ff; --azul-texto: #b7d8ff; --azul-neutro: #c4dcf5;
+}

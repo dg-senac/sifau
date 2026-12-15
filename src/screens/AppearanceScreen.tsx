@@ -4,6 +4,7 @@ import {
   LockKeyhole, Moon, Palette, Phone, Sun, TriangleAlert,
 } from 'lucide-react';
 import { CHAVE_TEMA, trocarTema, type Tema } from '@/lib/tema';
+import { aplicarPreferenciasAcessibilidade, CHAVE_ACESSIBILIDADE, lerPreferenciasAcessibilidade, salvarPreferenciasAcessibilidade } from '@/lib/acessibilidade';
 import type { Screen } from '@/lib/types';
 
 function observarTema(onChange: () => void) {
@@ -22,8 +23,30 @@ function temaAtual(): Tema {
   return document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro';
 }
 
+function observarAcessibilidade(onChange: () => void) {
+  const aoMudarStorage = (event: StorageEvent) => {
+    if (event.key !== CHAVE_ACESSIBILIDADE && event.key !== null) return;
+    aplicarPreferenciasAcessibilidade(lerPreferenciasAcessibilidade({
+      getItem: (chave) => chave === CHAVE_ACESSIBILIDADE ? event.newValue : null,
+    }));
+    onChange();
+  };
+  window.addEventListener('sifau:acessibilidade-alterada', onChange);
+  window.addEventListener('storage', aoMudarStorage);
+  return () => {
+    window.removeEventListener('sifau:acessibilidade-alterada', onChange);
+    window.removeEventListener('storage', aoMudarStorage);
+  };
+}
+
+function acessibilidadeAtual(): string {
+  const raiz = document.documentElement;
+  return `${raiz.dataset.tamanhoTexto === 'grande' ? 'grande' : 'normal'}|${raiz.dataset.altoContraste === 'sim' ? 'sim' : 'nao'}`;
+}
+
 export function AppearanceScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
   const tema = useSyncExternalStore(observarTema, temaAtual, () => 'claro');
+  const [tamanhoTexto, altoContraste] = useSyncExternalStore(observarAcessibilidade, acessibilidadeAtual, () => 'normal|nao').split('|');
 
   return (
     <>
@@ -100,8 +123,21 @@ export function AppearanceScreen({ onNavigate }: { onNavigate: (screen: Screen) 
             <ChevronDown className="appearance-chevron" size={19} aria-hidden="true" />
           </summary>
           <div className="appearance-accordion-content">
-            <p>O SIFAU respeita a preferência do aparelho por movimento reduzido e mantém foco visível para navegação por teclado.</p>
-            <p className="appearance-accessibility-note">Para ampliar o conteúdo, use o controle de tamanho de texto do seu navegador ou dispositivo.</p>
+            <p>Ajuste a leitura para este aparelho. As preferências são aplicadas imediatamente e salvas localmente.</p>
+            <div className="appearance-accessibility-controls">
+              <fieldset>
+                <legend>Tamanho do texto</legend>
+                <div className="appearance-choice-row" role="group" aria-label="Tamanho do texto">
+                  <button type="button" aria-pressed={tamanhoTexto === 'normal'} onClick={() => salvarPreferenciasAcessibilidade({ tamanhoTexto: 'normal', altoContraste: altoContraste === 'sim' })}>Padrão</button>
+                  <button type="button" aria-pressed={tamanhoTexto === 'grande'} onClick={() => salvarPreferenciasAcessibilidade({ tamanhoTexto: 'grande', altoContraste: altoContraste === 'sim' })}>Texto maior</button>
+                </div>
+              </fieldset>
+              <label className="appearance-switch-row">
+                <span><b>Alto contraste</b><small>Reforça textos, bordas e separação das superfícies.</small></span>
+                <input type="checkbox" checked={altoContraste === 'sim'} onChange={(event) => salvarPreferenciasAcessibilidade({ tamanhoTexto: tamanhoTexto === 'grande' ? 'grande' : 'normal', altoContraste: event.target.checked })} />
+              </label>
+            </div>
+            <p className="appearance-accessibility-note">O foco visível e a preferência do aparelho por movimento reduzido continuam ativos.</p>
           </div>
         </details>
       </section>

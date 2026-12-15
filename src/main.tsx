@@ -10,9 +10,11 @@ import { iniciarTelemetria } from './lib/telemetria';
 import './fonts';
 import './index.css';
 import { inicializarTema } from './lib/tema';
+import { inicializarAcessibilidade } from './lib/acessibilidade';
 
 // Aplica a preferência antes da primeira renderização do React.
 inicializarTema();
+inicializarAcessibilidade();
 
 // Erros globais (fora do React) também são relatados — ver lib/telemetria.ts.
 iniciarTelemetria();
