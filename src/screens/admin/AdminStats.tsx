@@ -1,6 +1,6 @@
 import {
   Activity, Ban, BarChart3, CalendarPlus, CheckCircle, Clock, History, MapPin,
-  MessageSquare, UserCheck, Users, UserX, XCircle,
+  MessageSquare, UserCheck, Users, UserRound, UserX, XCircle,
 } from 'lucide-react';
 import type { FiscalWithStatus } from './useAdminData';
 import { FiscalAvatar } from '@/components/FiscalAvatar';
@@ -40,10 +40,11 @@ export function AdminStats({ stats }: {
 }
 
 /** Um fiscal na lista: situação, contagens e ações rápidas. */
-export function FiscalCard({ fiscal, onToggleActive, onOpenChat, onBan, onUnban }: {
+export function FiscalCard({ fiscal, onToggleActive, onOpenChat, onOpenProfile, onBan, onUnban }: {
   fiscal: FiscalWithStatus;
   onToggleActive: () => void;
   onOpenChat: () => void;
+  onOpenProfile: () => void;
   onBan: () => void;
   onUnban: () => void;
 }) {
@@ -82,6 +83,9 @@ export function FiscalCard({ fiscal, onToggleActive, onOpenChat, onBan, onUnban 
               : 'nenhum registro ainda'}
           </span>
         </div>
+        <button type="button" className="fiscal-profile-link" onClick={onOpenProfile}>
+          <UserRound size={14} aria-hidden="true" /> Ver perfil completo
+        </button>
       </div>
       <div className="fiscal-status">
         <div className={`status-badge ${fiscal.is_online ? 'online' : 'offline'}`}>
