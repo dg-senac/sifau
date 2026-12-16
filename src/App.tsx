@@ -389,7 +389,7 @@ function App() {
       case 'users':
         return <UsersScreen currentFiscal={fiscal} />;
       case 'more':
-        return <MoreScreen fiscal={fiscal} unreadCount={unreadCount} onNavigate={setScreen} isAdmin={isAdmin} />;
+        return <MoreScreen fiscal={fiscal} onNavigate={setScreen} isAdmin={isAdmin} />;
       case 'profile':
         return <ProfileScreen fiscal={fiscal} onUpdated={loadFiscal} />;
       case 'appearance':
