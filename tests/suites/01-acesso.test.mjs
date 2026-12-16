@@ -168,6 +168,28 @@ export default {
       t.count(other, 0, 'notificações visíveis ao outro fiscal');
     });
 
+    await t.test('fiscal pode apagar apenas o aviso próprio sem apagar a mensagem do chat', async () => {
+      const { rows: messages } = await db.owner(
+        `INSERT INTO public.admin_messages(admin_id,fiscal_id,sender_type,message,attachments)
+         VALUES ($1,$2,'admin','Aviso de teste',ARRAY[]::text[]) RETURNING id`,
+        [IDS.admin, IDS.active],
+      );
+      const messageId = messages[0].id;
+      const { rows: notices } = await db.owner(
+        `SELECT id FROM public.notificacoes WHERE admin_message_id=$1`, [messageId]);
+      t.eq(notices.length, 1, 'gatilho vincula o aviso à mensagem exata');
+
+      const alheioRemovido = await db.as(IDS.other, 'authenticated', async () =>
+        (await db.query(`DELETE FROM public.notificacoes WHERE id=$1 RETURNING id`, [notices[0].id])).rows.length);
+      t.eq(alheioRemovido, 0, 'outro fiscal não apaga aviso alheio');
+
+      const removed = await db.as(IDS.active, 'authenticated', async () =>
+        (await db.query(`DELETE FROM public.notificacoes WHERE id=$1 RETURNING id`, [notices[0].id])).rows.length);
+      t.eq(removed, 1, 'dono apaga o próprio aviso');
+      const { rows: retained } = await db.owner(`SELECT id FROM public.admin_messages WHERE id=$1`, [messageId]);
+      t.eq(retained.length, 1, 'a mensagem da conversa permanece preservada');
+    });
+
     await t.test('fiscal não enxerga a localização dos colegas', async () => {
       await db.as(IDS.active, 'authenticated', async () => {
         await db.query(`SELECT public.record_fiscal_location(-8.12, -34.90, 10, 80)`);

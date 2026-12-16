@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle, BarChart3, ChevronRight, Clock3, FileText, ListFilter, MapPin, Plus, SlidersHorizontal, X,
+  AlertTriangle, BarChart3, ChevronRight, Clock3, FileText, MapPin, Plus, SlidersHorizontal, X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Fiscal, Occurrence, Screen } from '@/lib/types';
@@ -19,7 +19,6 @@ export function HomeScreen({
   isAdmin?: boolean;
 }) {
   const [items, setItems] = useState<Occurrence[]>([]);
-  const [status, setStatus] = useState('Todos');
   const [categoria, setCategoria] = useState('Todas');
   const [bairro, setBairro] = useState('Todos');
   const [loading, setLoading] = useState(true);
@@ -34,13 +33,39 @@ export function HomeScreen({
   const fiscalId = fiscal?.id;
   const load = useCallback(async () => {
     setLoading(true);
-    // A lista não pede `fotos`: a coluna guarda base64 e não é exibida aqui.
-    let query = supabase.from('ocorrencias').select(OCCURRENCE_COLUMNS).order('created_at', { ascending: false }).limit(50);
-    if (status !== 'Todos') query = query.eq('status', status);
-    if (categoria !== 'Todas') query = query.eq('categoria', categoria);
-    if (bairro !== 'Todos') query = query.eq('bairro', bairro);
-    const { data } = await query;
-    setItems(data ?? []);
+    // A lista recente é baseada na trilha imutável: isso identifica quem
+    // efetivamente registrou a resolução, em vez de quem abriu a ocorrência.
+    const desde = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const [{ data: resolucoes }, { data: diretorio }] = await Promise.all([
+      supabase.from('auditoria').select('ocorrencia_id, fiscal_id, created_at')
+        .eq('status_novo', 'Resolvida').gte('created_at', desde)
+        .order('created_at', { ascending: false }).limit(50),
+      supabase.rpc('get_recent_resolution_fiscals'),
+    ]);
+    const latestByOccurrence = new Map<string, { fiscalId: string; resolvedAt: string }>();
+    (resolucoes ?? []).forEach((row) => {
+      if (!latestByOccurrence.has(row.ocorrencia_id)) {
+        latestByOccurrence.set(row.ocorrencia_id, { fiscalId: row.fiscal_id, resolvedAt: row.created_at });
+      }
+    });
+    const occurrenceIds = [...latestByOccurrence.keys()];
+    if (occurrenceIds.length) {
+      // A lista não pede `fotos`: a coluna guarda arquivos e não é exibida aqui.
+      let query = supabase.from('ocorrencias').select(OCCURRENCE_COLUMNS)
+        .in('id', occurrenceIds).eq('status', 'Resolvida');
+      if (categoria !== 'Todas') query = query.eq('categoria', categoria);
+      if (bairro !== 'Todos') query = query.eq('bairro', bairro);
+      const { data } = await query;
+      const names = new Map((diretorio ?? []).map((fiscal: { id: string; nome: string }) => [fiscal.id, fiscal.nome]));
+      const byId = new Map((data ?? []).map((item) => [item.id, item]));
+      setItems(occurrenceIds.flatMap((id) => {
+        const item = byId.get(id);
+        const resolution = latestByOccurrence.get(id);
+        return item && resolution ? [{ ...item, resolvedBy: names.get(resolution.fiscalId) ?? 'Fiscal', resolvedAt: resolution.resolvedAt }] : [];
+      }));
+    } else {
+      setItems([]);
+    }
     setLoading(false);
 
     if (fiscalId) {
@@ -54,7 +79,7 @@ export function HomeScreen({
       setResolvedCount(resolved ?? 0);
       setCompliance(totalAssigned ? Math.round(((resolved ?? 0) / totalAssigned) * 100) : 0);
     }
-  }, [status, categoria, bairro, fiscalId]);
+  }, [categoria, bairro, fiscalId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -172,13 +197,6 @@ export function HomeScreen({
             <button className="icon-button" aria-label="Fechar filtros" onClick={() => setShowFilters(false)}><X size={18} /></button>
           </div>
           <label>
-            Status
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option>Todos</option>
-              {['Aberta', 'Triada', 'Atribuída', 'Em vistoria', 'Resolvida', 'Arquivada', 'Escalonada'].map((v) => <option key={v}>{v}</option>)}
-            </select>
-          </label>
-          <label>
             Categoria
             <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
               <option>Todas</option>
@@ -192,7 +210,7 @@ export function HomeScreen({
               {bairros.map((b) => <option key={b}>{b}</option>)}
             </select>
           </label>
-          <button className="ghost-button small" onClick={() => { setStatus('Todos'); setCategoria('Todas'); setBairro('Todos'); }}>Limpar filtros</button>
+          <button className="ghost-button small" onClick={() => { setCategoria('Todas'); setBairro('Todos'); }}>Limpar filtros</button>
         </div>
       )}
 
@@ -201,19 +219,12 @@ export function HomeScreen({
         <button onClick={() => onNavigate('dashboard')}>Ver painel</button>
       </div>
       <div className="filter-row">
-        <div className="select-wrap">
-          <ListFilter size={16} />
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option>Todos</option>
-            {['Aberta', 'Triada', 'Atribuída', 'Em vistoria', 'Resolvida', 'Escalonada'].map((v) => <option key={v}>{v}</option>)}
-          </select>
-        </div>
-        <span className="result-count">{items.length} registros</span>
+        <span className="result-count">{items.length} resolvidas nos últimos 3 dias</span>
       </div>
       {loading ? (
         <SkeletonList linhas={3} label="Carregando ocorrências" />
       ) : items.length === 0 ? (
-        <EmptyState icon={<MapPin size={27} />} title="Nenhuma ocorrência" message="Os registros da sua cidade aparecerão aqui." />
+        <EmptyState icon={<MapPin size={27} />} title="Nenhuma ocorrência resolvida recentemente" message="As situações resolvidas por fiscais nos últimos três dias aparecerão aqui." />
       ) : (
         <div className="occurrence-list">
           {items.map((item) => (
@@ -225,7 +236,7 @@ export function HomeScreen({
   );
 }
 
-export function OccurrenceCard({ item, onClick }: { item: Occurrence; onClick?: () => void }) {
+export function OccurrenceCard({ item, onClick }: { item: Occurrence & { resolvedBy?: string; resolvedAt?: string }; onClick?: () => void }) {
   const overdue = new Date(item.sla_deadline).getTime() < Date.now() && !['Resolvida', 'Arquivada'].includes(item.status);
   return (
     <article
@@ -247,7 +258,7 @@ export function OccurrenceCard({ item, onClick }: { item: Occurrence; onClick?: 
       </div>
       <div className="card-footer">
         <Badge danger={overdue}>{item.status}</Badge>
-        <span>{new Date(item.created_at).toLocaleDateString('pt-BR')}</span>
+        <span>{item.resolvedBy ? `Resolvida por ${item.resolvedBy} · ${new Date(item.resolvedAt ?? item.created_at).toLocaleDateString('pt-BR')}` : new Date(item.created_at).toLocaleDateString('pt-BR')}</span>
       </div>
     </article>
   );

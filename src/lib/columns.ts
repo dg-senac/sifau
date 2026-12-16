@@ -96,4 +96,4 @@ export const EXPORT_AUDIT_COLUMNS =
 
 /** Colunas de `notificacoes` (avisos do fiscal). */
 export const NOTIFICATION_COLUMNS =
-  'id, fiscal_id, ocorrencia_id, tipo, titulo, mensagem, lida, created_at' as const;
+  'id, fiscal_id, ocorrencia_id, admin_message_id, tipo, titulo, mensagem, lida, created_at' as const;

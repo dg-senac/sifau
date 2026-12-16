@@ -123,6 +123,7 @@ export type Notificacao = {
   id: string;
   fiscal_id: string;
   ocorrencia_id: string | null;
+  admin_message_id?: string | null;
   tipo: 'atribuicao' | 'sla' | 'status' | 'info';
   titulo: string;
   mensagem: string;
